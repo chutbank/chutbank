@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chut bank</title>
+
+  <!-- Inter Google Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* Theme Palette Variables: Dark Glassmorphism with Gray Glow (No Green) */
+    :root {
+      --bg-page: #080808;
+      --bg-surface: #121212;
+      --bg-elevated: rgba(18, 18, 18, 0.85);
+      --bg-hover: rgba(255, 255, 255, 0.06);
+      --border-line: rgba(255, 255, 255, 0.06);
+      --border-strong: rgba(156, 163, 175, 0.25);
+      --text-primary: #f9fafb;
+      --text-secondary: #6b7280;
+      --text-muted: #6b7280;
+      --accent-solid: #d1d5db;
+      --accent-text: #080808;
+      --profit-color: #d1d5db;
+      --loss-color: #ef4444;
+      --glow-color: rgba(156, 163, 175, 0.15);
+      --chart-line: #d1d5db;
+      --chart-grid: rgba(156, 163, 175, 0.15);
+      --chart-pie-1: #d1d5db;
+      --chart-pie-2: #9ca3af;
+      --chart-pie-3: #6b7280;
+      --chart-pie-4: #4b5563;
+      --chart-pie-5: #374151;
+      --chart-pie-6: #1f2937;
+    }
+
+    /* White Theme Override */
+    html.theme-white {
+      --bg-page: #f4f4f5;
+      --bg-surface: #ffffff;
+      --bg-elevated: #fafafa;
+      --bg-hover: #e4e4e7;
+      --border-line: #d4d4d8;
+      --border-strong: #a1a1aa;
+      --text-primary: #09090b;
+      --text-secondary: #52525b;
+      --text-muted: #71717a;
+      --accent-solid: #18181b;
+      --accent-text: #ffffff;
+      --profit-color: #18181b;
+      --loss-color: #52525b;
+      --chart-line: #18181b;
+      --chart-grid: rgba(24, 24, 27, 0.12);
+      --chart-pie-1: #18181b;
+      --chart-pie-2: #52525b;
+      --chart-pie-3: #71717a;
+      --chart-pie-4: #a1a1aa;
+      --chart-pie-5: #3f3f46;
+      --chart-pie-6: #d4d4d8;
+    }
+
+    /* Inter font everywhere with smooth 16px-20px rounded corners */
+    *, *::before, *::after {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+      box-sizing: border-box;
+    }
+
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      transition: background-color 0.2s ease, color 0.2s ease;
+      overflow-x: hidden;
+    }
+
+    /* Outer Frame Gradient Wrapper (#6b7280 to #f3f4f6) */
+    body {
+      background: linear-gradient(135deg, #6b7280 0%, #f3f4f6 100%);
+      padding: 12px;
+      min-height: 100vh;
+    }
+
+    @media (min-width: 640px) {
+      body {
+        padding: 20px;
+      }
+    }
+
+    .cb-app-frame {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-line);
+      border-radius: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 40px var(--glow-color);
+      min-height: calc(100vh - 24px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      .cb-app-frame {
+        min-height: calc(100vh - 40px);
+      }
+    }
+
+    .cb-header {
+      background-color: rgba(18, 18, 18, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-line);
+      box-shadow: 0 4px 24px var(--glow-color);
+    }
+
+    .cb-card {
+      position: relative;
+      background-color: var(--bg-surface);
+      background-image:
+        radial-gradient(circle at top left, rgba(156, 163, 175, 0.16), transparent 55%),
+        radial-gradient(circle at bottom right, rgba(209, 213, 219, 0.08), transparent 55%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-line);
+      border-radius: 18px;
+      box-shadow: 0 10px 36px rgba(0, 0, 0, 0.45), 0 0 22px var(--glow-color);
+      transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+    }
+
+    .cb-btn {
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-line);
+      border-radius: 12px;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .cb-btn:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px var(--glow-color);
+    }
+
+    .cb-btn-solid {
+      background-color: var(--accent-solid);
+      color: var(--accent-text);
+      border: 1px solid var(--accent-solid);
+      border-radius: 12px;
+      transition: opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .cb-btn-solid:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px var(--glow-color);
+    }
+
+    .cb-menu {
+      background-color: rgba(18, 18, 18, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .cb-menu-item {
+      color: var(--text-primary);
+      border-radius: 10px;
+      transition: background-color 0.15s ease;
+    }
+
+    .cb-menu-item:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .cb-input {
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-line);
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .cb-input:focus {
+      border-color: var(--border-strong);
+      box-shadow: 0 0 0 3px var(--glow-color);
+    }
+
+    .cb-subpanel {
+      background-color: var(--bg-elevated);
+      background-image: radial-gradient(circle at top right, rgba(156, 163, 175, 0.10), transparent 60%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-line);
+      border-radius: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .cb-app-frame {
+        min-height: calc(100vh - 40px);
+      }
+    }
+
+    .cb-header {
+      background-color: rgba(18, 18, 18, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-line);
+      box-shadow: 0 4px 24px var(--glow-color);
+    }
+
+    .cb-card {
+      background-color: var(--bg-surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-line);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4), 0 0 20px var(--glow-color);
+      transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .cb-btn {
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-line);
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .cb-btn:hover {
+      background-color: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .cb-btn-solid {
+      background-color: var(--accent-solid);
+      color: var(--accent-text);
+      border: 1px solid var(--accent-solid);
+      transition: opacity 0.15s ease;
+    }
+
+    .cb-btn-solid:hover {
+      opacity: 0.9;
+    }
+
+    .cb-menu {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .cb-menu-item {
+      color: var(--text-primary);
+      transition: background-color 0.15s ease;
+    }
+
+    .cb-menu-item:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .cb-input {
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-line);
+      outline: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .cb-input:focus {
+      border-color: var(--border-strong);
+    }
+
+    .cb-subpanel {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-line);
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .chart-box {
+      position: relative;
+      height: 260px;
+      width: 100%;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Outer Framed Dark Glassmorphism Container -->
+  <div class="cb-app-frame w-full max-w-[1440px] mx-auto">
+
+  <!-- TOP HEADER BAR -->
+  <header class="cb-header sticky top-0 z-40 w-full">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 min-h-[64px] py-2.5 flex flex-wrap items-center justify-between gap-3">
+
+      <!-- Left: Chut bank + Net Worth with bracketed daily Profit/Loss -->
+      <div class="flex flex-wrap items-center gap-3 sm:gap-5">
+        <button type="button" onclick="switchPageView('overview')"
+                class="text-left bg-transparent border-0 p-0 cursor-pointer text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+          Chut bank
+        </button>
+
+        <span class="hidden sm:inline-block h-5 w-px bg-[var(--border-line)]"></span>
+
+        <div class="flex items-center gap-2 text-sm sm:text-base">
+          <span class="text-[var(--text-secondary)]">Net Worth:</span>
+          <span id="headerNetWorth" class="font-bold text-[var(--text-primary)] tabular-nums">৳600</span>
+          <span id="headerDailyPnl" class="font-medium tabular-nums text-[var(--profit-color)]">(+৳185)</span>
+        </div>
+      </div>
+
+      <!-- Right: Dark/White Theme Toggle + Dashboard Dropdown (Bonds, Stocks) + Email Inbox -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+
+        <!-- Theme Toggle Button -->
+        <button id="themeToggleBtn" type="button" onclick="toggleTheme()"
+                class="cb-btn h-9 px-3 text-xs sm:text-sm font-medium cursor-pointer flex items-center gap-1.5"
+                aria-label="Toggle Dark and White Theme">
+          <span id="themeIcon">☀</span>
+          <span id="themeLabel">White</span>
+        </button>
+
+        <!-- Dashboard Dropdown -->
+        <div id="dashboardDropdownWrap" class="relative">
+          <button id="dashboardMenuBtn" type="button" onclick="toggleDashboardMenu()"
+                  aria-expanded="false" aria-haspopup="true"
+                  class="cb-btn h-9 px-3 text-xs sm:text-sm font-medium cursor-pointer flex items-center gap-1.5">
+            <span>Dashboard</span>
+            <span id="dashboardChevron" class="text-[10px]">▼</span>
+          </button>
+
+          <div id="dashboardMenu"
+               class="cb-menu hidden absolute right-0 mt-1.5 w-40 py-1 z-50"
+               role="menu" aria-labelledby="dashboardMenuBtn">
+            <button type="button" role="menuitem" onclick="selectMenuItem('Bonds')"
+                    class="cb-menu-item w-full text-left px-3.5 py-2 text-xs sm:text-sm bg-transparent border-0 cursor-pointer block">
+              Bonds
+            </button>
+            <button type="button" role="menuitem" onclick="selectMenuItem('Stocks')"
+                    class="cb-menu-item w-full text-left px-3.5 py-2 text-xs sm:text-sm bg-transparent border-0 cursor-pointer block">
+              Stocks
+            </button>
+          </div>
+        </div>
+
+        <!-- Email Inbox Button -->
+        <button type="button" onclick="selectMenuItem('Email Inbox')"
+                class="cb-btn h-9 px-3 text-xs sm:text-sm font-medium cursor-pointer">
+          Email Inbox
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN BODY -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Status Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[var(--border-line)]">
+      <div class="flex items-center gap-2">
+        <button id="navOverviewBtn" type="button" onclick="switchPageView('overview')"
+                class="cb-btn-solid h-8 px-3 text-xs font-semibold cursor-pointer">
+          Overview
+        </button>
+        <button id="navBondsBtn" type="button" onclick="switchPageView('bonds')"
+                class="cb-btn h-8 px-3 text-xs font-medium cursor-pointer">
+          Prize Bonds
+        </button>
+        <button id="navStocksBtn" type="button" onclick="switchPageView('stocks')"
+                class="cb-btn h-8 px-3 text-xs font-medium cursor-pointer">
+          Stocks
+        </button>
+        <button id="navEmailBtn" type="button" onclick="switchPageView('email')"
+                class="cb-btn h-8 px-3 text-xs font-medium cursor-pointer">
+          Email Inbox
+        </button>
+      </div>
+      <p id="statusText" class="text-xs italic text-[var(--text-secondary)] m-0">
+        Dark Glassmorphism with Gray Glow active · Playfair Display · 3px subtle edges.
+      </p>
+    </div>
+
+    <!-- OVERVIEW PAGE -->
+    <div id="overviewPage" class="space-y-6">
+
+      <!-- Cashflow & Where Money Went Pie/Doughnut Row -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+        <!-- Cashflow Chart (7 cols) -->
+        <div class="lg:col-span-7 cb-card p-4 sm:p-5 flex flex-col justify-between">
+          <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+            <div>
+              <p class="text-[11px] uppercase tracking-[0.14em] text-[var(--text-secondary)] m-0">
+                Cashflow Trend
+              </p>
+              <h2 class="text-lg sm:text-xl font-bold text-[var(--text-primary)] m-0 mt-0.5">
+                Cashflow
+              </h2>
+            </div>
+
+            <div class="flex items-center gap-1">
+              <button type="button" data-tf="7D" onclick="setTimeframe('7D')"
+                      class="tf-btn cb-btn-solid h-7 px-2.5 text-xs font-semibold cursor-pointer">
+                7D
+              </button>
+              <button type="button" data-tf="1M" onclick="setTimeframe('1M')"
+                      class="tf-btn cb-btn h-7 px-2.5 text-xs font-medium cursor-pointer">
+                1M
+              </button>
+              <button type="button" data-tf="6M" onclick="setTimeframe('6M')"
+                      class="tf-btn cb-btn h-7 px-2.5 text-xs font-medium cursor-pointer">
+                6M
+              </button>
+              <button type="button" data-tf="1Y" onclick="setTimeframe('1Y')"
+                      class="tf-btn cb-btn h-7 px-2.5 text-xs font-medium cursor-pointer">
+                1Y
+              </button>
+            </div>
+          </div>
+
+          <div class="chart-box">
+            <canvas id="cashflowChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Where Money Went Pie/Doughnut Chart (5 cols) -->
+        <div class="lg:col-span-5 cb-card p-4 sm:p-5 flex flex-col justify-between">
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <p class="text-[11px] uppercase tracking-[0.14em] text-[var(--text-secondary)] m-0">
+                Capital Breakdown
+              </p>
+              <h2 class="text-lg sm:text-xl font-bold text-[var(--text-primary)] m-0 mt-0.5">
+                Where Money Went
+              </h2>
+            </div>
+            <span id="allocationTotalLabel" class="text-xs font-semibold text-[var(--text-secondary)] tabular-nums">
+              Total: ৳600
+            </span>
+          </div>
+
+          <div class="chart-box">
+            <canvas id="allocationChart"></canvas>
+          </div>
+
+          <ul id="allocationLegend" class="mt-4 pt-3 border-t border-[var(--border-line)] space-y-1.5 list-none p-0 m-0 text-xs">
+            <!-- Populated by JS -->
+          </ul>
+        </div>
+      </section>
+
+      <!-- Add Asset Section (Future Sectors Auto-Update Overview) -->
+      <section class="cb-card p-4 sm:p-5 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[var(--border-line)]">
+          <div>
+            <p class="text-[11px] uppercase tracking-[0.14em] text-[var(--text-secondary)] m-0">
+              Future Expansion
+            </p>
+            <h2 class="text-lg sm:text-xl font-bold text-[var(--text-primary)] m-0 mt-0.5">
+              Add Asset
+            </h2>
+          </div>
+          <p class="text-xs text-[var(--text-secondary)] m-0">
+            New assets added here automatically update Overview Net Worth &amp; allocation.
+          </p>
+        </div>
+
+        <form id="addAssetForm" onsubmit="handleAddAsset(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-5">
+            <label for="assetNameInput" class="block text-xs text-[var(--text-secondary)] mb-1">
+              Asset / Sector Name
+            </label>
+            <input id="assetNameInput" type="text" required placeholder="e.g., Gold Reserve, Real Estate"
+                   class="cb-input w-full h-10 px-3 text-sm" />
+          </div>
+
+          <div class="sm:col-span-4">
+            <label for="assetAmountInput" class="block text-xs text-[var(--text-secondary)] mb-1">
+              Amount (৳)
+            </label>
+            <input id="assetAmountInput" type="number" min="1" step="any" required placeholder="e.g., 250"
+                   class="cb-input w-full h-10 px-3 text-sm tabular-nums" />
+          </div>
+
+          <div class="sm:col-span-3">
+            <button type="submit" class="cb-btn-solid w-full h-10 px-4 text-xs sm:text-sm font-semibold cursor-pointer">
+              + Add Asset
+            </button>
+          </div>
+        </form>
+
+        <!-- Added Assets List -->
+        <div>
+          <h3 class="text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)] font-semibold m-0 mb-2">
+            Added Assets
+          </h3>
+
+          <div id="emptyAssetsMsg" class="cb-subpanel p-4 text-center text-xs italic text-[var(--text-secondary)]">
+            No extra assets added yet. Add a sector above to see it here and in Overview.
+          </div>
+
+          <div id="addedAssetsTableWrap" class="hidden overflow-x-auto cb-subpanel">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-[var(--border-line)] text-[var(--text-secondary)] text-xs">
+                  <th class="py-2.5 px-3.5 font-semibold">Asset Name</th>
+                  <th class="py-2.5 px-3.5 font-semibold text-right">Amount</th>
+                  <th class="py-2.5 px-3.5 font-semibold text-right w-24">Action</th>
+                </tr>
+              </thead>
+              <tbody id="addedAssetsBody">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- PRIZE BONDS PAGE (ONLY PRIZE BOND, FIXED ৳100 PER PIECE) -->
+    <section id="bondsPage" class="hidden cb-card p-5 sm:p-6 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border-line)]">
+        <div>
+          <p class="text-[11px] uppercase tracking-[0.14em] text-[var(--text-secondary)] m-0">
+            Bonds — Prize Bond Only
+          </p>
+          <h2 class="text-xl sm:text-2xl font-bold text-[var(--text-primary)] m-0 mt-0.5">
+            Prize Bond Holdings
+          </h2>
+          <p class="text-xs text-[var(--text-secondary)] m-0 mt-1">
+            Fixed government price: <strong class="text-[var(--text-primary)]">৳100 per piece</strong> (cannot be changed).
+          </p>
+        </div>
+
+        <button type="button" onclick="switchPageView('overview')"
+                class="cb-btn h-9 px-3.5 text-xs font-medium cursor-pointer self-start sm:self-auto">
+          Back to Overview
+        </button>
+      </div>
+
+      <!-- Quantity Summary -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="cb-subpanel p-4">
+          <span class="block text-xs text-[var(--text-secondary)]">Bond Type</span>
+          <span class="block text-lg font-bold text-[var(--text-primary)] mt-1">Prize Bond</span>
+        </div>
+
+        <div class="cb-subpanel p-4">
+          <span class="block text-xs text-[var(--text-secondary)]">Fixed Price Per Piece</span>
+          <span class="block text-lg font-bold text-[var(--text-primary)] tabular-nums mt-1">৳100</span>
+        </div>
+
+        <div class="cb-subpanel p-4">
+          <span class="block text-xs text-[var(--text-secondary)]">Total Quantity</span>
+          <span id="prizeBondQuantityText" class="block text-lg font-bold text-[var(--text-primary)] tabular-nums mt-1">
+            2 Pieces
+          </span>
+        </div>
+
+        <div class="cb-subpanel p-4">
+          <span class="block text-xs text-[var(--text-secondary)]">Net Investment</span>
+          <span id="prizeBondNetInvestmentText" class="block text-lg font-bold text-[var(--text-primary)] tabular-nums mt-1">
+            ৳200
+          </span>
+        </div>
+      </div>
+
+      <!-- New Bond Add Form -->
+      <form id="newBondForm" onsubmit="handleAddPrizeBond(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        <div class="sm:col-span-6">
+          <label for="newBondPiecesInput" class="block text-xs text-[var(--text-secondary)] mb-1">
+            New Prize Bond Quantity (Pieces)
+          </label>
+          <input id="newBondPiecesInput" type="number" min="1" step="1" required placeholder="e.g., 5"
+                 class="cb-input w-full h-10 px-3 text-sm tabular-nums" />
+        </div>
+
+        <div class="sm:col-span-3">
+          <label class="block text-xs text-[var(--text-secondary)] mb-1">
+            Rate (Fixed)
+          </label>
+          <div class="cb-subpanel h-10 px-3 flex items-center text-xs sm:text-sm tabular-nums text-[var(--text-secondary)]">
+            ৳100 / piece
+          </div>
+        </div>
+
+        <div class="sm:col-span-3">
+          <button type="submit" class="cb-btn-solid w-full h-10 px-4 text-xs sm:text-sm font-semibold cursor-pointer">
+            New Bond Add
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- STOCKS PAGE (BUY PRICE, CURRENT PRICE & PROFIT/LOSS CALCULATOR) -->
+    <section id="stocksPage" class="hidden cb-card p-5 sm:p-6 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border-line)]">
+        <div>
+          <p class="text-[11px] uppercase tracking-[0.14em] text-[var(--text-secondary)] m-0">
+            Equity Holdings &amp; P&amp;L
+          </p>
+          <h2 class="text-xl sm:text-2xl font-bold text-[var(--text-primary)] m-0 mt-0.5">
+            Stocks Portfolio
+          </h2>
+          <p class="text-xs text-[var(--text-secondary)] m-0 mt-1">
+            Update <strong class="text-[var(--text-primary)]">Current Price</strong> anytime to calculate exact profit or loss after purchase.
+          </p>
+        </div>
+
+        <button type="button" onclick="switchPageView('overview')"
+                class="cb-btn h-9 px-3.5 text-xs font-medium cursor-pointer self-start sm:self-auto">
+          Back to Overview
+        </button>
+      </div>
+
+      <!-- Stocks Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="cb-subpanel p-4">
+          <span class="block text-xs text-[var(--text-secondary)]">Total Invested (Buy Cost)</span>
+          <span id="stocksInvestedText" class="block text-lg font-bold text-[var(--text-primary)] tabular-nums mt-1">
+            ৳240
+          </span>
+        </div>
+
+        <div class="cb-subpanel p-4">
+          <span class="block text-xs text-[var(--text-secondary)]">Current Stocks Value</span>
+          <span id="stocksCurrentValueText" class="block text-lg font-bold text-[var(--text-primary)] tabular-nums mt-1">
+            ৳260
+          </span>
+        </div>
+
+        <div class="cb-subpanel p-4">
+          <span class="block text-xs text-[var(--text-secondary)]">Total Profit / Loss</span>
+          <span id="stocksTotalPnlText" class="block text-lg font-bold text-[var(--profit-color)] tabular-nums mt-1">
+            +৳20 (+8.3%)
+          </span>
+        </div>
+      </div>
+
+      <!-- Add Stock Form -->
+      <form id="addStockForm" onsubmit="handleAddStock(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        <div class="sm:col-span-4">
+          <label for="stockNameInput" class="block text-xs text-[var(--text-secondary)] mb-1">
+            Stock Name / Ticker
+          </label>
+          <input id="stockNameInput" type="text" required placeholder="e.g., GP, SQUARE, BATBC"
+                 class="cb-input w-full h-10 px-3 text-sm" />
+        </div>
+
+        <div class="sm:col-span-2">
+          <label for="stockQtyInput" class="block text-xs text-[var(--text-secondary)] mb-1">
+            Quantity
+          </label>
+          <input id="stockQtyInput" type="number" min="1" step="any" required placeholder="e.g., 10"
+                 class="cb-input w-full h-10 px-3 text-sm tabular-nums" />
+        </div>
+
+        <div class="sm:col-span-2">
+          <label for="stockBuyPriceInput" class="block text-xs text-[var(--text-secondary)] mb-1">
+            Buy Price (৳)
+          </label>
+          <input id="stockBuyPriceInput" type="number" min="0.01" step="any" required placeholder="e.g., 24"
+                 class="cb-input w-full h-10 px-3 text-sm tabular-nums" />
+        </div>
+
+        <div class="sm:col-span-2">
+          <label for="stockCurrentPriceInput" class="block text-xs text-[var(--text-secondary)] mb-1">
+            Current Price (৳)
+          </label>
+          <input id="stockCurrentPriceInput" type="number" min="0.01" step="any" required placeholder="e.g., 26"
+                 class="cb-input w-full h-10 px-3 text-sm tabular-nums" />
+        </div>
+
+        <div class="sm:col-span-2">
+          <button type="submit" class="cb-btn-solid w-full h-10 px-3 text-xs sm:text-sm font-semibold cursor-pointer">
+            + Add Stock
+          </button>
+        </div>
+      </form>
+
+      <!-- Stocks Table -->
+      <div class="overflow-x-auto cb-subpanel">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-[var(--border-line)] text-[var(--text-secondary)] text-xs">
+              <th class="py-2.5 px-3.5 font-semibold">Stock</th>
+              <th class="py-2.5 px-3.5 font-semibold text-right">Qty</th>
+              <th class="py-2.5 px-3.5 font-semibold text-right">Buy Price</th>
+              <th class="py-2.5 px-3.5 font-semibold text-right">Current Price</th>
+              <th class="py-2.5 px-3.5 font-semibold text-right">Current Value</th>
+              <th class="py-2.5 px-3.5 font-semibold text-right">Profit / Loss</th>
+              <th class="py-2.5 px-3.5 font-semibold text-right w-24">Action</th>
+            </tr>
+          </thead>
+          <tbody id="stocksTableBody">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- EMAIL INBOX PAGE (AUTO-SYNC VIA GOOGLE APPS SCRIPT API) -->
+    <section id="emailPage" class="hidden cb-card p-5 sm:p-6 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border-line)]">
+        <div>
+          <p class="text-[11px] uppercase tracking-[0.14em] text-[var(--text-secondary)] m-0">
+            Automated Sync · Gmail Bridge
+          </p>
+          <h2 class="text-xl sm:text-2xl font-bold text-[var(--text-primary)] m-0 mt-0.5">
+            Email Inbox
+          </h2>
+          <p class="text-xs text-[var(--text-secondary)] m-0 mt-1">
+            Connect your <strong class="text-[var(--text-primary)]">Google Apps Script Web App URL</strong> to fetch brokerage emails automatically.
+          </p>
+        </div>
+
+        <button type="button" onclick="switchPageView('overview')"
+                class="cb-btn h-9 px-3.5 text-xs font-medium cursor-pointer self-start sm:self-auto">
+          Back to Overview
+        </button>
+      </div>
+
+      <!-- Apps Script API Connection Bar -->
+      <div class="cb-subpanel p-4 flex flex-col gap-3">
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+          <div class="flex-1">
+            <label for="gasUrlInput" class="block text-xs text-[var(--text-secondary)] mb-1">
+              Google Apps Script Web App URL (Auto-Fetch Endpoint · Saved Automatically)
+            </label>
+            <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec"
+                   onchange="saveGasUrl()"
+                   class="cb-input w-full h-10 px-3 text-xs sm:text-sm" />
+          </div>
+          <button type="button" onclick="fetchEmailsFromApi()"
+                  class="cb-btn-solid h-10 px-4 text-xs sm:text-sm font-semibold cursor-pointer shrink-0">
+            Sync Inbox
+          </button>
+          <button type="button" onclick="toggleGasGuide()"
+                  class="cb-btn h-10 px-3.5 text-xs font-medium cursor-pointer shrink-0">
+            Setup Guide
+          </button>
+        </div>
+
+        <!-- Collapsible Google Apps Script Setup Guide -->
+        <div id="gasSetupGuide" class="hidden pt-3 border-t border-[var(--border-line)] space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-semibold text-[var(--text-primary)]">
+              3 Easy Steps (After Creating Your Gmail)
+            </span>
+            <button type="button" onclick="copyGasCode()"
+                    class="cb-btn h-7 px-3 text-xs font-medium cursor-pointer">
+              Copy Script Code
+            </button>
+          </div>
+          <ol class="list-decimal list-inside space-y-1 text-[var(--text-secondary)] m-0">
+            <li>Open <strong class="text-[var(--text-primary)]">script.google.com</strong> logged into your brokerage Gmail and create a <strong class="text-[var(--text-primary)]">New Project</strong>.</li>
+            <li>Paste the script below, click <strong class="text-[var(--text-primary)]">Deploy &gt; New Deployment &gt; Web App</strong>, and set access to <strong class="text-[var(--text-primary)]">Anyone</strong>.</li>
+            <li>Copy the generated <strong class="text-[var(--text-primary)]">Web App URL</strong>, paste it into the box above, and click <strong class="text-[var(--text-primary)]">Sync Inbox</strong>.</li>
+          </ol>
+          <textarea id="gasScriptTemplate" readonly rows="10"
+                    class="cb-input w-full p-2.5 text-[11px] leading-relaxed font-mono resize-y">function doGet() {
+  var threads = GmailApp.search('newer_than:30d', 0, 20);
+  var emails = [];
+  for (var i = 0; i < threads.length; i++) {
+    var msg = threads[i].getMessages().pop();
+    var subject = msg.getSubject() || '(No Subject)';
+    var body = msg.getPlainBody() || '';
+    var text = (subject + ' ' + body).toLowerCase();
+    var category = text.indexOf('dividend') !== -1 ? 'Dividends'
+      : (text.indexOf('trade') !== -1 || text.indexOf('buy') !== -1 || text.indexOf('sell') !== -1) ? 'Trades'
+      : 'Alerts';
+    emails.push({
+      id: msg.getId(),
+      category: category,
+      sender: msg.getFrom(),
+      subject: subject,
+      date: msg.getDate().toLocaleString(),
+      body: body.substring(0, 2000)
+    });
+  }
+  return ContentService
+    .createTextOutput(JSON.stringify(emails))
+    .setMimeType(ContentService.MimeType.JSON);
+}</textarea>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-ef="All" onclick="setEmailFilter('All')"
+                  class="ef-btn cb-btn-solid h-7 px-3 text-xs font-semibold cursor-pointer">
+            All
+          </button>
+          <button type="button" data-ef="Trades" onclick="setEmailFilter('Trades')"
+                  class="ef-btn cb-btn h-7 px-3 text-xs font-medium cursor-pointer">
+            Trades
+          </button>
+          <button type="button" data-ef="Dividends" onclick="setEmailFilter('Dividends')"
+                  class="ef-btn cb-btn h-7 px-3 text-xs font-medium cursor-pointer">
+            Dividends
+          </button>
+          <button type="button" data-ef="Alerts" onclick="setEmailFilter('Alerts')"
+                  class="ef-btn cb-btn h-7 px-3 text-xs font-medium cursor-pointer">
+            Alerts
+          </button>
+        </div>
+        <span id="emailSyncStatus" class="text-xs italic text-[var(--text-secondary)]">
+          Showing sample brokerage emails (connect URL above for live Gmail sync).
+        </span>
+      </div>
+
+      <!-- Split Inbox: List + Reader -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <!-- Email List -->
+        <div class="lg:col-span-5 cb-subpanel overflow-hidden flex flex-col">
+          <div id="emailListContainer" class="divide-y divide-[var(--border-line)] max-h-[380px] overflow-y-auto">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Email Reader -->
+        <div class="lg:col-span-7 cb-subpanel p-4 sm:p-5 flex flex-col justify-between min-h-[260px]">
+          <div id="emailReaderContent" class="space-y-3">
+            <p class="text-xs italic text-[var(--text-secondary)]">
+              Select an email from the list to read its full details.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Minimal P&L Test Strip -->
+    <section class="cb-card p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <span class="text-[var(--text-secondary)]">Daily P&amp;L Preview:</span>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="setDailyPnl(185)" class="cb-btn h-7 px-3 font-medium cursor-pointer">
+          Profit (+৳185)
+        </button>
+        <button type="button" onclick="setDailyPnl(-90)" class="cb-btn h-7 px-3 font-medium cursor-pointer">
+          Loss (-৳90)
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  </div><!-- /cb-app-frame -->
+
+  <script>
+    // Fixed Prize Bond price set by government: ৳100 per piece
+    const PRIZE_BOND_PRICE = 100;
+
+    // App state
+    const state = {
+      baseCapital: 0, // Cash reserve outside stocks & prize bonds
+      prizeBondQty: 0,  // 0 pieces until purchased
+      dailyPnl: 0,
+      timeframe: '7D',
+      addedAssets: [],
+      stocks: [],
+      emailFilter: 'All',
+      selectedEmailId: 101,
+      emails: [
+        {
+          id: 101,
+          category: 'Trades',
+          sender: 'noreply@brokerage-demo.com',
+          subject: 'Trade Confirmation: Bought 10 shares of SAMPLE-A',
+          date: 'Today, 11:42 AM',
+          body: 'Dear Client,\n\nYour buy order has been executed successfully.\n• Ticker: SAMPLE-A\n• Quantity: 10 shares\n• Execution Price: ৳24.00\n• Total Cost: ৳240.00\n\nThank you for trading with us.'
+        },
+        {
+          id: 102,
+          category: 'Dividends',
+          sender: 'alerts@cdbl-demo.com',
+          subject: 'Cash Dividend Credit Notification',
+          date: 'Yesterday, 4:15 PM',
+          body: 'Dear Investor,\n\nA cash dividend of ৳45.00 has been credited to your linked bank account for the current fiscal year.'
+        },
+        {
+          id: 103,
+          category: 'Alerts',
+          sender: 'info@prizebond-demo.gov',
+          subject: 'Prize Bond Draw Schedule Reminder',
+          date: 'Dec 15, 2026',
+          body: 'Reminder: The upcoming ৳100 Prize Bond draw will be published shortly. Keep your bond serial numbers ready.'
+        }
+      ]
+    };
+
+    const CASHFLOW_DATA = {
+      '7D': {
+        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        values: [0, 0, 0, 0, 0, 0, 0]
+      },
+      '1M': {
+        labels: ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4'],
+        values: [0, 0, 0, 0]
+      },
+      '6M': {
+        labels: ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+        values: [0, 0, 0, 0, 0, 0]
+      },
+      '1Y': {
+        labels: ['Q1', 'Q2', 'Q3', 'Q4'],
+        values: [0, 0, 0, 0]
+      }
+    };
+
+    let cashflowChartInstance = null;
+    let allocationChartInstance = null;
+
+    function formatTk(num) {
+      const rounded = Math.round((Number(num) || 0) * 100) / 100;
+      const formatted = Number.isInteger(rounded)
+        ? rounded.toLocaleString('en-US')
+        : rounded.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+      return `৳${formatted}`;
+    }
+
+    function setStatus(msg) {
+      const el = document.getElementById('statusText');
+      if (el) el.textContent = msg;
+    }
+
+    function getStocksTotals() {
+      const invested = state.stocks.reduce((sum, s) => sum + (s.qty * s.buyPrice), 0);
+      const currentValue = state.stocks.reduce((sum, s) => sum + (s.qty * s.currentPrice), 0);
+      const pnl = currentValue - invested;
+      const pnlPct = invested > 0 ? ((pnl / invested) * 100) : 0;
+      return { invested, currentValue, pnl, pnlPct };
+    }
+
+    function getTotalNetWorth() {
+      const bondsValue = state.prizeBondQty * PRIZE_BOND_PRICE;
+      const stocksValue = getStocksTotals().currentValue;
+      const extraTotal = state.addedAssets.reduce((sum, item) => sum + item.amount, 0);
+      return state.baseCapital + bondsValue + stocksValue + extraTotal;
+    }
+
+    function getAllocationItems() {
+      const stocksVal = getStocksTotals().currentValue;
+      const items = [
+        { label: 'Stocks', amount: stocksVal },
+        { label: 'Cash Reserve', amount: state.baseCapital },
+        { label: 'Prize Bonds', amount: state.prizeBondQty * PRIZE_BOND_PRICE },
+        ...state.addedAssets.map(a => ({ label: a.name, amount: a.amount }))
+      ];
+      return items.filter(i => i.amount > 0);
+    }
+
+    function syncHeaderAndSummary() {
+      const netWorth = getTotalNetWorth();
+      const bondsNetInvestment = state.prizeBondQty * PRIZE_BOND_PRICE;
+      const stocksStats = getStocksTotals();
+      const nwEl = document.getElementById('headerNetWorth');
+      const pnlEl = document.getElementById('headerDailyPnl');
+      const totalLabel = document.getElementById('allocationTotalLabel');
+      const bondQtyEl = document.getElementById('prizeBondQuantityText');
+      const bondInvestmentEl = document.getElementById('prizeBondNetInvestmentText');
+      const stocksInvEl = document.getElementById('stocksInvestedText');
+      const stocksValEl = document.getElementById('stocksCurrentValueText');
+      const stocksPnlEl = document.getElementById('stocksTotalPnlText');
+
+      if (nwEl) nwEl.textContent = formatTk(netWorth);
+
+      if (pnlEl) {
+        if (state.dailyPnl >= 0) {
+          pnlEl.textContent = `(+${formatTk(state.dailyPnl)})`;
+          pnlEl.style.color = 'var(--profit-color)';
+        } else {
+          pnlEl.textContent = `(${formatTk(state.dailyPnl)})`;
+          pnlEl.style.color = 'var(--loss-color)';
+        }
+      }
+
+      if (totalLabel) {
+        totalLabel.textContent = `Total: ${formatTk(netWorth)}`;
+      }
+
+      if (bondQtyEl) {
+        bondQtyEl.textContent = `${state.prizeBondQty} ${state.prizeBondQty === 1 ? 'Piece' : 'Pieces'}`;
+      }
+
+      if (bondInvestmentEl) {
+        bondInvestmentEl.textContent = formatTk(bondsNetInvestment);
+      }
+
+      if (stocksInvEl) {
+        stocksInvEl.textContent = formatTk(stocksStats.invested);
+      }
+
+      if (stocksValEl) {
+        stocksValEl.textContent = formatTk(stocksStats.currentValue);
+      }
+
+      if (stocksPnlEl) {
+        const sign = stocksStats.pnl >= 0 ? '+' : '-';
+        const pctSign = stocksStats.pnlPct >= 0 ? '+' : '';
+        stocksPnlEl.textContent = `${sign}${formatTk(Math.abs(stocksStats.pnl))} (${pctSign}${stocksStats.pnlPct.toFixed(1)}%)`;
+        stocksPnlEl.style.color = stocksStats.pnl >= 0 ? 'var(--profit-color)' : 'var(--loss-color)';
+      }
+    }
+
+    function setDailyPnl(amount) {
+      state.dailyPnl = amount;
+      syncHeaderAndSummary();
+      setStatus(`Updated daily P&L to ${amount >= 0 ? '+' : ''}${formatTk(amount)}.`);
+    }
+
+    function toggleTheme() {
+      const root = document.documentElement;
+      const isWhite = root.classList.toggle('theme-white');
+      const iconEl = document.getElementById('themeIcon');
+      const labelEl = document.getElementById('themeLabel');
+
+      if (iconEl) iconEl.textContent = isWhite ? '☾' : '☀';
+      if (labelEl) labelEl.textContent = isWhite ? 'Dark' : 'White';
+
+      renderCharts();
+      setStatus(isWhite ? 'Switched to White theme.' : 'Switched to Dark Glassmorphism with Gray Glow.');
+    }
+
+    function toggleDashboardMenu(forceState) {
+      const menu = document.getElementById('dashboardMenu');
+      const btn = document.getElementById('dashboardMenuBtn');
+      const chevron = document.getElementById('dashboardChevron');
+      if (!menu || !btn) return;
+
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !shouldOpen);
+      btn.setAttribute('aria-expanded', String(shouldOpen));
+      if (chevron) chevron.textContent = shouldOpen ? '▲' : '▼';
+    }
+
+    function switchPageView(view) {
+      const overviewEl = document.getElementById('overviewPage');
+      const bondsEl = document.getElementById('bondsPage');
+      const stocksEl = document.getElementById('stocksPage');
+      const emailEl = document.getElementById('emailPage');
+      const navOverview = document.getElementById('navOverviewBtn');
+      const navBonds = document.getElementById('navBondsBtn');
+      const navStocks = document.getElementById('navStocksBtn');
+      const navEmail = document.getElementById('navEmailBtn');
+
+      if (navOverview) navOverview.className = 'cb-btn h-8 px-3 text-xs font-medium cursor-pointer';
+      if (navBonds) navBonds.className = 'cb-btn h-8 px-3 text-xs font-medium cursor-pointer';
+      if (navStocks) navStocks.className = 'cb-btn h-8 px-3 text-xs font-medium cursor-pointer';
+      if (navEmail) navEmail.className = 'cb-btn h-8 px-3 text-xs font-medium cursor-pointer';
+
+      if (view === 'bonds') {
+        overviewEl?.classList.add('hidden');
+        stocksEl?.classList.add('hidden');
+        emailEl?.classList.add('hidden');
+        bondsEl?.classList.remove('hidden');
+        if (navBonds) navBonds.className = 'cb-btn-solid h-8 px-3 text-xs font-semibold cursor-pointer';
+        syncHeaderAndSummary();
+        setStatus('Opened Prize Bonds page (Fixed ৳100 per piece).');
+      } else if (view === 'stocks') {
+        overviewEl?.classList.add('hidden');
+        bondsEl?.classList.add('hidden');
+        emailEl?.classList.add('hidden');
+        stocksEl?.classList.remove('hidden');
+        if (navStocks) navStocks.className = 'cb-btn-solid h-8 px-3 text-xs font-semibold cursor-pointer';
+        renderStocksTable();
+        syncHeaderAndSummary();
+        setStatus('Opened Stocks page. Update Current Price to calculate exact Profit / Loss.');
+      } else if (view === 'email') {
+        overviewEl?.classList.add('hidden');
+        bondsEl?.classList.add('hidden');
+        stocksEl?.classList.add('hidden');
+        emailEl?.classList.remove('hidden');
+        if (navEmail) navEmail.className = 'cb-btn-solid h-8 px-3 text-xs font-semibold cursor-pointer';
+        renderEmails();
+        setStatus('Opened Email Inbox. Connect Google Apps Script URL for live auto-sync.');
+      } else {
+        bondsEl?.classList.add('hidden');
+        stocksEl?.classList.add('hidden');
+        emailEl?.classList.add('hidden');
+        overviewEl?.classList.remove('hidden');
+        if (navOverview) navOverview.className = 'cb-btn-solid h-8 px-3 text-xs font-semibold cursor-pointer';
+        syncHeaderAndSummary();
+        renderCharts();
+        setStatus('Viewing Overview.');
+      }
+    }
+
+    function selectMenuItem(itemName) {
+      toggleDashboardMenu(false);
+      if (itemName === 'Bonds') {
+        switchPageView('bonds');
+        return;
+      }
+      if (itemName === 'Stocks') {
+        switchPageView('stocks');
+        return;
+      }
+      if (itemName === 'Email Inbox') {
+        switchPageView('email');
+        return;
+      }
+      switchPageView('overview');
+      setStatus(`Selected ${itemName}.`);
+    }
+
+    function setEmailFilter(filter) {
+      state.emailFilter = filter;
+      document.querySelectorAll('.ef-btn').forEach(btn => {
+        const active = btn.getAttribute('data-ef') === filter;
+        btn.className = active
+          ? 'ef-btn cb-btn-solid h-7 px-3 text-xs font-semibold cursor-pointer'
+          : 'ef-btn cb-btn h-7 px-3 text-xs font-medium cursor-pointer';
+      });
+      renderEmails();
+    }
+
+    function selectEmail(id) {
+      state.selectedEmailId = id;
+      renderEmails();
+    }
+
+    function renderEmails() {
+      const listEl = document.getElementById('emailListContainer');
+      const readerEl = document.getElementById('emailReaderContent');
+      if (!listEl || !readerEl) return;
+
+      const filtered = state.emailFilter === 'All'
+        ? state.emails
+        : state.emails.filter(e => e.category === state.emailFilter);
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="p-4 text-xs italic text-[var(--text-secondary)] text-center">No emails in this category.</div>`;
+        readerEl.innerHTML = `<p class="text-xs italic text-[var(--text-secondary)]">No email selected.</p>`;
+        return;
+      }
+
+      if (!filtered.some(e => e.id === state.selectedEmailId)) {
+        state.selectedEmailId = filtered[0].id;
+      }
+
+      listEl.innerHTML = filtered.map(e => {
+        const isActive = e.id === state.selectedEmailId;
+        const bgClass = isActive ? 'bg-[var(--bg-hover)]' : 'bg-transparent hover:bg-[var(--bg-hover)]';
+        return `
+          <button type="button" onclick="selectEmail(${e.id})"
+                  class="w-full text-left p-3.5 border-0 cursor-pointer transition-colors ${bgClass}">
+            <div class="flex items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)] mb-1">
+              <span class="uppercase tracking-wider">${escapeHtml(e.category)}</span>
+              <span class="tabular-nums">${escapeHtml(e.date)}</span>
+            </div>
+            <div class="text-sm font-semibold text-[var(--text-primary)] truncate">${escapeHtml(e.subject)}</div>
+            <div class="text-xs text-[var(--text-secondary)] truncate mt-0.5">${escapeHtml(e.sender)}</div>
+          </button>
+        `;
+      }).join('');
+
+      const activeEmail = filtered.find(e => e.id === state.selectedEmailId) || filtered[0];
+      readerEl.innerHTML = `
+        <div class="pb-3 border-b border-[var(--border-line)]">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <span class="text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">${escapeHtml(activeEmail.category)}</span>
+            <span class="text-xs tabular-nums text-[var(--text-secondary)]">${escapeHtml(activeEmail.date)}</span>
+          </div>
+          <h3 class="text-lg font-bold text-[var(--text-primary)] m-0">${escapeHtml(activeEmail.subject)}</h3>
+          <p class="text-xs text-[var(--text-secondary)] m-0 mt-1">From: ${escapeHtml(activeEmail.sender)}</p>
+        </div>
+        <div class="text-sm text-[var(--text-primary)] leading-relaxed whitespace-pre-line pt-1">
+          ${escapeHtml(activeEmail.body)}
+        </div>
+      `;
+    }
+
+    async function fetchEmailsFromApi() {
+      const urlInput = document.getElementById('gasUrlInput');
+      const syncStatus = document.getElementById('emailSyncStatus');
+      const url = urlInput ? urlInput.value.trim() : '';
+
+      if (!url) {
+        if (syncStatus) syncStatus.textContent = 'Please paste your Google Apps Script Web App URL first.';
+        return;
+      }
+
+      saveGasUrl();
+      if (syncStatus) syncStatus.textContent = 'Syncing emails from Gmail bridge...';
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Network response was not ok');
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          state.emails = data.map((item, idx) => ({
+            id: item.id || Date.now() + idx,
+            category: item.category || 'Alerts',
+            sender: item.sender || 'Unknown',
+            subject: item.subject || '(No Subject)',
+            date: item.date || '',
+            body: item.body || ''
+          }));
+          state.selectedEmailId = state.emails[0].id;
+          renderEmails();
+          if (syncStatus) syncStatus.textContent = `Synced ${state.emails.length} emails successfully.`;
+          setStatus(`Email Inbox synced (${state.emails.length} messages).`);
+        } else {
+          if (syncStatus) syncStatus.textContent = 'Connected, but no matching emails found.';
+        }
+      } catch (err) {
+        if (syncStatus) syncStatus.textContent = 'Sync failed. Check URL permissions (Anyone with link).';
+      }
+    }
+
+    function saveGasUrl() {
+      const urlInput = document.getElementById('gasUrlInput');
+      if (!urlInput) return;
+      try {
+        localStorage.setItem('chut_bank_gas_url', urlInput.value.trim());
+      } catch (e) {}
+    }
+
+    function loadGasUrl() {
+      const urlInput = document.getElementById('gasUrlInput');
+      if (!urlInput) return;
+      try {
+        const saved = localStorage.getItem('chut_bank_gas_url');
+        if (saved) urlInput.value = saved;
+      } catch (e) {}
+    }
+
+    function toggleGasGuide() {
+      const guide = document.getElementById('gasSetupGuide');
+      if (guide) guide.classList.toggle('hidden');
+    }
+
+    function copyGasCode() {
+      const textarea = document.getElementById('gasScriptTemplate');
+      const syncStatus = document.getElementById('emailSyncStatus');
+      if (!textarea) return;
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        if (syncStatus) syncStatus.textContent = 'Google Apps Script code copied to clipboard.';
+      } catch (e) {
+        if (syncStatus) syncStatus.textContent = 'Select the code box and copy manually (Ctrl+C).';
+      }
+    }
+
+    function handleAddStock(event) {
+      event.preventDefault();
+      const nameInput = document.getElementById('stockNameInput');
+      const qtyInput = document.getElementById('stockQtyInput');
+      const buyInput = document.getElementById('stockBuyPriceInput');
+      const currInput = document.getElementById('stockCurrentPriceInput');
+      if (!nameInput || !qtyInput || !buyInput || !currInput) return;
+
+      const name = nameInput.value.trim().toUpperCase();
+      const qty = parseFloat(qtyInput.value);
+      const buyPrice = parseFloat(buyInput.value);
+      const currentPrice = parseFloat(currInput.value);
+
+      if (!name || isNaN(qty) || qty <= 0 || isNaN(buyPrice) || buyPrice <= 0 || isNaN(currentPrice) || currentPrice <= 0) {
+        return;
+      }
+
+      state.stocks.push({
+        id: Date.now() + Math.random(),
+        name,
+        qty,
+        buyPrice,
+        currentPrice
+      });
+
+      nameInput.value = '';
+      qtyInput.value = '';
+      buyInput.value = '';
+      currInput.value = '';
+
+      renderStocksTable();
+      syncHeaderAndSummary();
+      renderAllocationChart();
+      setStatus(`Added stock "${name}" (${qty} shares).`);
+    }
+
+    function updateStockCurrentPrice(id, newPriceRaw) {
+      const price = parseFloat(newPriceRaw);
+      if (isNaN(price) || price < 0) return;
+
+      const target = state.stocks.find(s => s.id === id);
+      if (!target) return;
+
+      target.currentPrice = price;
+      renderStocksTable();
+      syncHeaderAndSummary();
+      renderAllocationChart();
+      setStatus(`Updated ${target.name} current price to ${formatTk(price)}.`);
+    }
+
+    function removeStock(id) {
+      const target = state.stocks.find(s => s.id === id);
+      state.stocks = state.stocks.filter(s => s.id !== id);
+
+      renderStocksTable();
+      syncHeaderAndSummary();
+      renderAllocationChart();
+      if (target) {
+        setStatus(`Removed stock "${target.name}".`);
+      }
+    }
+
+    function renderStocksTable() {
+      const tbody = document.getElementById('stocksTableBody');
+      if (!tbody) return;
+
+      if (state.stocks.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-4 px-3.5 text-center italic text-xs text-[var(--text-secondary)]">
+              No stocks added yet. Add a stock above to track Buy Price, Current Price, and Profit / Loss.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = state.stocks.map(s => {
+        const invested = s.qty * s.buyPrice;
+        const currentValue = s.qty * s.currentPrice;
+        const pnl = currentValue - invested;
+        const pnlPct = invested > 0 ? ((pnl / invested) * 100) : 0;
+        const sign = pnl >= 0 ? '+' : '-';
+        const pctSign = pnlPct >= 0 ? '+' : '';
+        const pnlColor = pnl >= 0 ? 'var(--profit-color)' : 'var(--loss-color)';
+
+        return `
+          <tr class="border-b border-[var(--border-line)] last:border-b-0">
+            <td class="py-2.5 px-3.5 font-semibold text-[var(--text-primary)]">${escapeHtml(s.name)}</td>
+            <td class="py-2.5 px-3.5 text-right tabular-nums text-[var(--text-primary)]">${s.qty}</td>
+            <td class="py-2.5 px-3.5 text-right tabular-nums text-[var(--text-secondary)]">${formatTk(s.buyPrice)}</td>
+            <td class="py-2.5 px-3.5 text-right">
+              <input type="number" min="0" step="any" value="${s.currentPrice}"
+                     aria-label="Current price for ${escapeHtml(s.name)}"
+                     onchange="updateStockCurrentPrice(${s.id}, this.value)"
+                     class="cb-input w-24 h-8 px-2 text-right text-xs tabular-nums" />
+            </td>
+            <td class="py-2.5 px-3.5 text-right tabular-nums font-medium text-[var(--text-primary)]">${formatTk(currentValue)}</td>
+            <td class="py-2.5 px-3.5 text-right tabular-nums font-semibold" style="color:${pnlColor}">
+              ${sign}${formatTk(Math.abs(pnl))} (${pctSign}${pnlPct.toFixed(1)}%)
+            </td>
+            <td class="py-2.5 px-3.5 text-right">
+              <button type="button" onclick="removeStock(${s.id})"
+                      class="cb-btn h-7 px-2.5 text-xs cursor-pointer">
+                Remove
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function setTimeframe(tf) {
+      if (!CASHFLOW_DATA[tf]) return;
+      state.timeframe = tf;
+
+      document.querySelectorAll('.tf-btn').forEach(btn => {
+        const active = btn.getAttribute('data-tf') === tf;
+        btn.className = active
+          ? 'tf-btn cb-btn-solid h-7 px-2.5 text-xs font-semibold cursor-pointer'
+          : 'tf-btn cb-btn h-7 px-2.5 text-xs font-medium cursor-pointer';
+      });
+
+      renderCashflowChart();
+    }
+
+    function handleAddAsset(event) {
+      event.preventDefault();
+      const nameInput = document.getElementById('assetNameInput');
+      const amountInput = document.getElementById('assetAmountInput');
+      if (!nameInput || !amountInput) return;
+
+      const name = nameInput.value.trim();
+      const amount = parseFloat(amountInput.value);
+      if (!name || isNaN(amount) || amount <= 0) return;
+
+      state.addedAssets.push({
+        id: Date.now() + Math.random(),
+        name,
+        amount
+      });
+
+      nameInput.value = '';
+      amountInput.value = '';
+
+      renderAddedAssetsList();
+      syncHeaderAndSummary();
+      renderAllocationChart();
+      setStatus(`Added "${name}" (${formatTk(amount)}) to Overview.`);
+    }
+
+    function removeAddedAsset(id) {
+      const target = state.addedAssets.find(item => item.id === id);
+      state.addedAssets = state.addedAssets.filter(item => item.id !== id);
+
+      renderAddedAssetsList();
+      syncHeaderAndSummary();
+      renderAllocationChart();
+      if (target) {
+        setStatus(`Removed "${target.name}".`);
+      }
+    }
+
+    function renderAddedAssetsList() {
+      const emptyEl = document.getElementById('emptyAssetsMsg');
+      const wrapEl = document.getElementById('addedAssetsTableWrap');
+      const tbodyEl = document.getElementById('addedAssetsBody');
+      if (!emptyEl || !wrapEl || !tbodyEl) return;
+
+      if (state.addedAssets.length === 0) {
+        emptyEl.classList.remove('hidden');
+        wrapEl.classList.add('hidden');
+        tbodyEl.innerHTML = '';
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      wrapEl.classList.remove('hidden');
+      tbodyEl.innerHTML = state.addedAssets.map(item => `
+        <tr class="border-b border-[var(--border-line)] last:border-b-0">
+          <td class="py-2.5 px-3.5 font-medium text-[var(--text-primary)]">${escapeHtml(item.name)}</td>
+          <td class="py-2.5 px-3.5 text-right tabular-nums text-[var(--text-primary)]">${formatTk(item.amount)}</td>
+          <td class="py-2.5 px-3.5 text-right">
+            <button type="button" onclick="removeAddedAsset(${item.id})"
+                    class="cb-btn h-7 px-2.5 text-xs cursor-pointer">
+              Remove
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function handleAddPrizeBond(event) {
+      event.preventDefault();
+      const input = document.getElementById('newBondPiecesInput');
+      if (!input) return;
+
+      const qty = parseInt(input.value, 10);
+      if (isNaN(qty) || qty <= 0) return;
+
+      state.prizeBondQty += qty;
+      input.value = '';
+
+      syncHeaderAndSummary();
+      renderAllocationChart();
+      setStatus(`Added ${qty} Prize Bond ${qty === 1 ? 'piece' : 'pieces'} @ ৳100/piece. Total: ${state.prizeBondQty} pieces.`);
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getCssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function renderCashflowChart() {
+      const canvas = document.getElementById('cashflowChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      const ctx = canvas.getContext('2d');
+      const series = CASHFLOW_DATA[state.timeframe] || CASHFLOW_DATA['7D'];
+      const lineColor = getCssVar('--chart-line');
+      const gridColor = getCssVar('--chart-grid');
+      const textSecondary = getCssVar('--text-secondary');
+
+      if (cashflowChartInstance) {
+        cashflowChartInstance.destroy();
+      }
+
+      cashflowChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: series.labels,
+          datasets: [{
+            label: 'Cashflow',
+            data: series.values,
+            borderColor: lineColor,
+            backgroundColor: gridColor,
+            borderWidth: 2,
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            pointBackgroundColor: lineColor,
+            fill: true,
+            tension: 0.25
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (context) => ` ${formatTk(context.parsed.y)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: textSecondary }
+            },
+            y: {
+              grid: { color: gridColor },
+              ticks: {
+                color: textSecondary,
+                callback: (val) => `৳${val}`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderAllocationChart() {
+      const canvas = document.getElementById('allocationChart');
+      const legendEl = document.getElementById('allocationLegend');
+      if (!canvas || typeof Chart === 'undefined') return;
+
+      const items = getAllocationItems();
+      const total = items.reduce((sum, i) => sum + i.amount, 0) || 1;
+      const palette = [
+        getCssVar('--chart-pie-1'),
+        getCssVar('--chart-pie-2'),
+        getCssVar('--chart-pie-3'),
+        getCssVar('--chart-pie-4'),
+        getCssVar('--chart-pie-5'),
+        getCssVar('--chart-pie-6')
+      ];
+
+      const colors = items.map((_, idx) => palette[idx % palette.length]);
+
+      if (allocationChartInstance) {
+        allocationChartInstance.destroy();
+      }
+
+      allocationChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: items.map(i => i.label),
+          datasets: [{
+            data: items.map(i => i.amount),
+            backgroundColor: colors,
+            borderColor: getCssVar('--bg-surface'),
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const val = ctx.parsed || 0;
+                  const pct = ((val / total) * 100).toFixed(1);
+                  return ` ${ctx.label}: ${formatTk(val)} (${pct}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      if (legendEl) {
+        legendEl.innerHTML = items.map((item, idx) => {
+          const pct = ((item.amount / total) * 100).toFixed(1);
+          const swatch = colors[idx];
+          return `
+            <li class="flex items-center justify-between gap-2">
+              <span class="flex items-center gap-2 text-[var(--text-primary)] truncate">
+                <span class="inline-block w-3 h-3 shrink-0 border border-[var(--border-strong)]" style="background:${swatch}"></span>
+                <span class="truncate">${escapeHtml(item.label)}</span>
+              </span>
+              <span class="tabular-nums text-[var(--text-secondary)] shrink-0">
+                ${formatTk(item.amount)} (${pct}%)
+              </span>
+            </li>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderCharts() {
+      renderCashflowChart();
+      renderAllocationChart();
+    }
+
+    // Close dropdown on outside click or Escape
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('dashboardDropdownWrap');
+      if (wrap && !wrap.contains(e.target)) {
+        toggleDashboardMenu(false);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        toggleDashboardMenu(false);
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadGasUrl();
+      syncHeaderAndSummary();
+      renderAddedAssetsList();
+      renderStocksTable();
+      renderEmails();
+      renderCharts();
+    });
+  </script>
+</body>
+</html>
