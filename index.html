@@ -295,6 +295,37 @@
       height: 260px;
       width: 100%;
     }
+
+    /* A4 Bank-Style Monthly Statement Print Rules */
+    #monthlyStatementPrintSheet {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 14mm;
+      }
+
+      body {
+        background: #ffffff !important;
+        color: #111827 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      .cb-app-frame,
+      #statementModalOverlay {
+        display: none !important;
+      }
+
+      #monthlyStatementPrintSheet {
+        display: block !important;
+        background: #ffffff !important;
+        color: #111827 !important;
+        width: 100% !important;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -317,13 +348,28 @@
 
         <div class="flex items-center gap-2 text-sm sm:text-base">
           <span class="text-[var(--text-secondary)]">Net Worth:</span>
-          <span id="headerNetWorth" class="font-bold text-[var(--text-primary)] tabular-nums">৳600</span>
-          <span id="headerDailyPnl" class="font-medium tabular-nums text-[var(--profit-color)]">(+৳185)</span>
+          <span id="headerNetWorth" class="font-bold text-[var(--text-primary)] tabular-nums">৳0</span>
+          <span id="headerDailyPnl" class="font-medium tabular-nums text-[var(--profit-color)]">(+৳0)</span>
         </div>
       </div>
 
-      <!-- Right: Dark/White Theme Toggle + Dashboard Dropdown (Bonds, Stocks) + Email Inbox -->
-      <div class="flex items-center gap-2 sm:gap-2.5">
+      <!-- Right: Statement PDF + Dark/White Theme Toggle + Dashboard Dropdown (Bonds, Stocks) + Email Inbox -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+
+        <!-- Live Cloud Sync Status & Setup Button -->
+        <button id="cloudSyncBtn" type="button" onclick="openCloudSyncModal()"
+                class="cb-btn h-9 px-3 text-xs sm:text-sm font-medium cursor-pointer flex items-center gap-1.5"
+                title="Configure Live Multi-Device Cloud Sync">
+          <span id="cloudSyncDot" class="inline-block w-2 h-2 rounded-full bg-gray-400"></span>
+          <span id="cloudSyncLabel">Live Sync</span>
+        </button>
+
+        <!-- Monthly Statement (PDF) Button -->
+        <button type="button" onclick="openMonthlyStatementModal()"
+                class="cb-btn-solid h-9 px-3 text-xs sm:text-sm font-semibold cursor-pointer flex items-center gap-1.5"
+                title="Generate & Save Monthly Statement PDF">
+          <span>Statement (PDF)</span>
+        </button>
 
         <!-- Theme Toggle Button -->
         <button id="themeToggleBtn" type="button" onclick="toggleTheme()"
@@ -452,7 +498,7 @@
               </h2>
             </div>
             <span id="allocationTotalLabel" class="text-xs font-semibold text-[var(--text-secondary)] tabular-nums">
-              Total: ৳600
+              Total: ৳0
             </span>
           </div>
 
@@ -463,6 +509,88 @@
           <ul id="allocationLegend" class="mt-4 pt-3 border-t border-[var(--border-line)] space-y-1.5 list-none p-0 m-0 text-xs">
             <!-- Populated by JS -->
           </ul>
+        </div>
+      </section>
+
+      <!-- Cash Reserve (Cash In / Cash Out & Transaction History) -->
+      <section class="cb-card p-4 sm:p-5 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[var(--border-line)]">
+          <div>
+            <p class="text-[11px] uppercase tracking-[0.14em] text-[var(--text-secondary)] m-0">
+              Liquid Funds &amp; Ledger
+            </p>
+            <h2 class="text-lg sm:text-xl font-bold text-[var(--text-primary)] m-0 mt-0.5">
+              Cash Reserve — Cash In / Cash Out
+            </h2>
+          </div>
+          <div class="cb-subpanel px-3.5 py-2 flex items-center gap-2 self-start sm:self-auto">
+            <span class="text-xs text-[var(--text-secondary)]">Available Cash:</span>
+            <span id="overviewCashReserveText" class="text-sm sm:text-base font-bold text-[var(--text-primary)] tabular-nums">
+              ৳0
+            </span>
+          </div>
+        </div>
+
+        <form id="cashTransactionForm" onsubmit="handleCashTransaction(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-3">
+            <label for="cashTxTypeInput" class="block text-xs text-[var(--text-secondary)] mb-1">
+              Type
+            </label>
+            <select id="cashTxTypeInput" class="cb-input w-full h-10 px-3 text-sm font-medium cursor-pointer">
+              <option value="in">+ Cash In (Deposit)</option>
+              <option value="out">- Cash Out (Withdraw)</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-3">
+            <label for="cashTxAmountInput" class="block text-xs text-[var(--text-secondary)] mb-1">
+              Amount (৳)
+            </label>
+            <input id="cashTxAmountInput" type="number" min="1" step="any" required placeholder="e.g., 1000"
+                   class="cb-input w-full h-10 px-3 text-sm tabular-nums" />
+          </div>
+
+          <div class="sm:col-span-4">
+            <label for="cashTxNoteInput" class="block text-xs text-[var(--text-secondary)] mb-1">
+              Note / Purpose
+            </label>
+            <input id="cashTxNoteInput" type="text" placeholder="e.g., Monthly Savings, Snack Expense"
+                   class="cb-input w-full h-10 px-3 text-sm" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <button type="submit" class="cb-btn-solid w-full h-10 px-3 text-xs sm:text-sm font-semibold cursor-pointer">
+              Update Cash
+            </button>
+          </div>
+        </form>
+
+        <!-- Transaction History Log -->
+        <div>
+          <h3 class="text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)] font-semibold m-0 mb-2">
+            Transaction History
+          </h3>
+
+          <div id="emptyCashTxMsg" class="cb-subpanel p-4 text-center text-xs italic text-[var(--text-secondary)]">
+            No cash transactions yet. Add a deposit or withdrawal above to log it here.
+          </div>
+
+          <div id="cashTxTableWrap" class="hidden overflow-x-auto cb-subpanel max-h-[260px] overflow-y-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-[var(--border-line)] text-[var(--text-secondary)] text-xs">
+                  <th class="py-2.5 px-3.5 font-semibold">Date &amp; Time</th>
+                  <th class="py-2.5 px-3.5 font-semibold">Type</th>
+                  <th class="py-2.5 px-3.5 font-semibold">Note</th>
+                  <th class="py-2.5 px-3.5 font-semibold text-right">Amount</th>
+                  <th class="py-2.5 px-3.5 font-semibold text-right w-20">Action</th>
+                </tr>
+              </thead>
+              <tbody id="cashTxTableBody">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -532,6 +660,112 @@
           </div>
         </div>
       </section>
+
+      <!-- Investment Profit / Dividend Tracker -->
+      <section class="cb-card p-4 sm:p-5 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[var(--border-line)]">
+          <div>
+            <p class="text-[11px] uppercase tracking-[0.14em] text-[var(--text-secondary)] m-0">
+              Returns &amp; Earnings
+            </p>
+            <h2 class="text-lg sm:text-xl font-bold text-[var(--text-primary)] m-0 mt-0.5">
+              Investment Profit / Dividend Tracker
+            </h2>
+          </div>
+          <p class="text-xs text-[var(--text-secondary)] m-0">
+            Track dividends, prize bond winnings, and realized gains separately from principal capital.
+          </p>
+        </div>
+
+        <!-- Principal vs Total Profit Breakdown -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="cb-subpanel p-3.5">
+            <span class="block text-xs text-[var(--text-secondary)]">Principal Capital (Invested)</span>
+            <span id="overviewPrincipalText" class="block text-base sm:text-lg font-bold text-[var(--text-primary)] tabular-nums mt-1">
+              ৳0
+            </span>
+          </div>
+
+          <div class="cb-subpanel p-3.5">
+            <span class="block text-xs text-[var(--text-secondary)]">Recorded Profit / Dividends</span>
+            <span id="overviewRecordedProfitText" class="block text-base sm:text-lg font-bold text-[var(--profit-color)] tabular-nums mt-1">
+              +৳0
+            </span>
+          </div>
+
+          <div class="cb-subpanel p-3.5">
+            <span class="block text-xs text-[var(--text-secondary)]">Total Net Profit (incl. Stocks P&amp;L)</span>
+            <span id="overviewTotalNetProfitText" class="block text-base sm:text-lg font-bold text-[var(--profit-color)] tabular-nums mt-1">
+              +৳0
+            </span>
+          </div>
+        </div>
+
+        <!-- Add Profit / Dividend Form -->
+        <form id="profitLogForm" onsubmit="handleAddProfitLog(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-3">
+            <label for="profitSourceTypeInput" class="block text-xs text-[var(--text-secondary)] mb-1">
+              Source Category
+            </label>
+            <select id="profitSourceTypeInput" class="cb-input w-full h-10 px-3 text-sm font-medium cursor-pointer">
+              <option value="Stock Dividend">Stock Dividend</option>
+              <option value="Prize Bond Win">Prize Bond Win</option>
+              <option value="Capital Gain">Capital Gain / Sale</option>
+              <option value="Other Profit">Other Profit</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-3">
+            <label for="profitAmountInput" class="block text-xs text-[var(--text-secondary)] mb-1">
+              Profit Amount (৳)
+            </label>
+            <input id="profitAmountInput" type="number" min="1" step="any" required placeholder="e.g., 500"
+                   class="cb-input w-full h-10 px-3 text-sm tabular-nums" />
+          </div>
+
+          <div class="sm:col-span-4">
+            <label for="profitNoteInput" class="block text-xs text-[var(--text-secondary)] mb-1">
+              Details / Asset Name
+            </label>
+            <input id="profitNoteInput" type="text" placeholder="e.g., GP Annual Dividend, 3rd Prize"
+                   class="cb-input w-full h-10 px-3 text-sm" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <button type="submit" class="cb-btn-solid w-full h-10 px-3 text-xs sm:text-sm font-semibold cursor-pointer">
+              + Record Profit
+            </button>
+          </div>
+        </form>
+
+        <!-- Profit & Dividend History Table -->
+        <div>
+          <h3 class="text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)] font-semibold m-0 mb-2">
+            Profit &amp; Dividend Log
+          </h3>
+
+          <div id="emptyProfitLogsMsg" class="cb-subpanel p-4 text-center text-xs italic text-[var(--text-secondary)]">
+            No dividends or investment profits recorded yet. Add an entry above to track net returns.
+          </div>
+
+          <div id="profitLogsTableWrap" class="hidden overflow-x-auto cb-subpanel max-h-[260px] overflow-y-auto">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="border-b border-[var(--border-line)] text-[var(--text-secondary)] text-xs">
+                  <th class="py-2.5 px-3.5 font-semibold">Date</th>
+                  <th class="py-2.5 px-3.5 font-semibold">Source</th>
+                  <th class="py-2.5 px-3.5 font-semibold">Details</th>
+                  <th class="py-2.5 px-3.5 font-semibold text-right">Profit</th>
+                  <th class="py-2.5 px-3.5 font-semibold text-right w-20">Action</th>
+                </tr>
+              </thead>
+              <tbody id="profitLogsTableBody">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </div>
 
     <!-- PRIZE BONDS PAGE (ONLY PRIZE BOND, FIXED ৳100 PER PIECE) -->
@@ -570,43 +804,113 @@
         <div class="cb-subpanel p-4">
           <span class="block text-xs text-[var(--text-secondary)]">Total Quantity</span>
           <span id="prizeBondQuantityText" class="block text-lg font-bold text-[var(--text-primary)] tabular-nums mt-1">
-            2 Pieces
+            0 Pieces
           </span>
         </div>
 
         <div class="cb-subpanel p-4">
           <span class="block text-xs text-[var(--text-secondary)]">Net Investment</span>
           <span id="prizeBondNetInvestmentText" class="block text-lg font-bold text-[var(--text-primary)] tabular-nums mt-1">
-            ৳200
+            ৳0
           </span>
         </div>
       </div>
 
       <!-- New Bond Add Form -->
       <form id="newBondForm" onsubmit="handleAddPrizeBond(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-        <div class="sm:col-span-6">
-          <label for="newBondPiecesInput" class="block text-xs text-[var(--text-secondary)] mb-1">
-            New Prize Bond Quantity (Pieces)
+        <div class="sm:col-span-3">
+          <label for="newBondSeriesInput" class="block text-xs text-[var(--text-secondary)] mb-1">
+            Series (e.g., কখ / KA)
           </label>
-          <input id="newBondPiecesInput" type="number" min="1" step="1" required placeholder="e.g., 5"
-                 class="cb-input w-full h-10 px-3 text-sm tabular-nums" />
+          <input id="newBondSeriesInput" type="text" required maxlength="10" placeholder="e.g., কখ / KA"
+                 class="cb-input w-full h-10 px-3 text-sm uppercase" />
         </div>
 
-        <div class="sm:col-span-3">
+        <div class="sm:col-span-4">
+          <label for="newBondNumberInput" class="block text-xs text-[var(--text-secondary)] mb-1">
+            7-Digit Bond Number
+          </label>
+          <input id="newBondNumberInput" type="text" inputmode="numeric" pattern="[0-9]{7}" maxlength="7" required placeholder="e.g., 0123456"
+                 class="cb-input w-full h-10 px-3 text-sm tabular-nums tracking-wider" />
+        </div>
+
+        <div class="sm:col-span-2">
           <label class="block text-xs text-[var(--text-secondary)] mb-1">
             Rate (Fixed)
           </label>
-          <div class="cb-subpanel h-10 px-3 flex items-center text-xs sm:text-sm tabular-nums text-[var(--text-secondary)]">
-            ৳100 / piece
+          <div class="cb-subpanel h-10 px-3 flex items-center text-xs tabular-nums text-[var(--text-secondary)]">
+            ৳100 / pc
           </div>
         </div>
 
         <div class="sm:col-span-3">
           <button type="submit" class="cb-btn-solid w-full h-10 px-4 text-xs sm:text-sm font-semibold cursor-pointer">
-            New Bond Add
+            + Add Prize Bond
           </button>
         </div>
       </form>
+
+      <!-- Prize Bond Draw Checker -->
+      <div class="cb-subpanel p-4 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-[var(--text-primary)] m-0">
+              Prize Bond Draw Checker (Auto-Scan)
+            </h3>
+            <p class="text-xs text-[var(--text-secondary)] m-0 mt-0.5">
+              Open Bangladesh Bank's official draw result page, copy the entire page text (<strong class="text-[var(--text-primary)]">Ctrl+A, Ctrl+C</strong>), and paste below to auto-extract &amp; match all 7-digit numbers (English &amp; Bangla digits supported).
+            </p>
+          </div>
+          <a href="https://www.bb.org.bd/en/index.php/investfacility/prizebond"
+             target="_blank" rel="noopener noreferrer"
+             class="cb-btn h-9 px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 no-underline shrink-0 self-start sm:self-auto">
+            <span>Bangladesh Bank Official Result</span>
+            <span>↗</span>
+          </a>
+        </div>
+
+        <div class="space-y-2.5">
+          <textarea id="bondDrawSearchInput" rows="3" oninput="checkPrizeBondDraw()"
+                    placeholder="Paste entire Bangladesh Bank draw result page text here (or type 7-digit numbers like 0123456, ০১২৩৪৫৬)..."
+                    class="cb-input w-full p-3 text-xs sm:text-sm tabular-nums resize-y"></textarea>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="checkPrizeBondDraw()" class="cb-btn-solid h-9 px-4 text-xs font-semibold cursor-pointer">
+              Auto-Scan &amp; Check Result
+            </button>
+            <button type="button" onclick="clearBondDrawSearch()" class="cb-btn h-9 px-3.5 text-xs font-medium cursor-pointer">
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <div id="bondDrawResultBox" class="text-xs text-[var(--text-secondary)]">
+          Paste full draw result text or type 7-digit winning number(s) above to match with your saved Prize Bonds.
+        </div>
+      </div>
+
+      <!-- Saved Prize Bonds List -->
+      <div class="space-y-2">
+        <h3 class="text-xs uppercase tracking-[0.12em] text-[var(--text-secondary)] font-semibold m-0">
+          Saved Prize Bonds List
+        </h3>
+        <div class="overflow-x-auto cb-subpanel">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-[var(--border-line)] text-[var(--text-secondary)] text-xs">
+                <th class="py-2.5 px-3.5 font-semibold">#</th>
+                <th class="py-2.5 px-3.5 font-semibold">Series</th>
+                <th class="py-2.5 px-3.5 font-semibold">7-Digit Number</th>
+                <th class="py-2.5 px-3.5 font-semibold text-right">Value</th>
+                <th class="py-2.5 px-3.5 font-semibold text-center">Draw Status</th>
+                <th class="py-2.5 px-3.5 font-semibold text-right w-24">Action</th>
+              </tr>
+            </thead>
+            <tbody id="prizeBondsTableBody">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- STOCKS PAGE (BUY PRICE, CURRENT PRICE & PROFIT/LOSS CALCULATOR) -->
@@ -635,21 +939,21 @@
         <div class="cb-subpanel p-4">
           <span class="block text-xs text-[var(--text-secondary)]">Total Invested (Buy Cost)</span>
           <span id="stocksInvestedText" class="block text-lg font-bold text-[var(--text-primary)] tabular-nums mt-1">
-            ৳240
+            ৳0
           </span>
         </div>
 
         <div class="cb-subpanel p-4">
           <span class="block text-xs text-[var(--text-secondary)]">Current Stocks Value</span>
           <span id="stocksCurrentValueText" class="block text-lg font-bold text-[var(--text-primary)] tabular-nums mt-1">
-            ৳260
+            ৳0
           </span>
         </div>
 
         <div class="cb-subpanel p-4">
           <span class="block text-xs text-[var(--text-secondary)]">Total Profit / Loss</span>
           <span id="stocksTotalPnlText" class="block text-lg font-bold text-[var(--profit-color)] tabular-nums mt-1">
-            +৳20 (+8.3%)
+            +৳0 (+0.0%)
           </span>
         </div>
       </div>
@@ -992,8 +1296,11 @@
 
     <!-- Minimal P&L Test Strip -->
     <section class="cb-card p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-      <span class="text-[var(--text-secondary)]">Daily P&amp;L Preview:</span>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[var(--text-secondary)]">Daily P&amp;L:</span>
+        <button type="button" onclick="setDailyPnl(0)" class="cb-btn h-7 px-3 font-medium cursor-pointer">
+          Reset (৳0)
+        </button>
         <button type="button" onclick="setDailyPnl(185)" class="cb-btn h-7 px-3 font-medium cursor-pointer">
           Profit (+৳185)
         </button>
@@ -1001,86 +1308,192 @@
           Loss (-৳90)
         </button>
       </div>
+
+      <!-- Permanent Data Backup / Restore Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[var(--text-secondary)] hidden sm:inline">Auto-Saved · Data Backup:</span>
+        <button type="button" onclick="resetAllToZero()" class="cb-btn h-7 px-3 font-medium cursor-pointer">
+          Reset All (৳0)
+        </button>
+        <button type="button" onclick="exportAppBackup()" class="cb-btn-solid h-7 px-3 font-semibold cursor-pointer">
+          Export JSON
+        </button>
+        <label for="importBackupInput" class="cb-btn h-7 px-3 font-medium cursor-pointer inline-flex items-center">
+          Import JSON
+        </label>
+        <input id="importBackupInput" type="file" accept=".json,application/json" onchange="importAppBackup(event)" class="hidden" />
+      </div>
     </section>
 
   </main>
 
   </div><!-- /cb-app-frame -->
 
+  <!-- MONTHLY STATEMENT MODAL (PREVIEW & MONTH SELECTOR) -->
+  <div id="statementModalOverlay" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="cb-card w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- Modal Header Controls -->
+      <div class="p-4 sm:px-6 border-b border-[var(--border-line)] flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="text-[11px] uppercase tracking-[0.14em] text-[var(--text-secondary)] m-0">
+            Official Bank-Style Report
+          </p>
+          <h2 class="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0 mt-0.5">
+            Monthly Financial Statement (A4 PDF)
+          </h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="statementMonthInput" class="text-xs text-[var(--text-secondary)]">Select Month:</label>
+          <input id="statementMonthInput" type="month" onchange="renderMonthlyStatement()"
+                 class="cb-input h-9 px-2.5 text-xs sm:text-sm tabular-nums cursor-pointer" />
+          <button type="button" onclick="printMonthlyStatement()"
+                  class="cb-btn-solid h-9 px-3.5 text-xs sm:text-sm font-semibold cursor-pointer">
+            Print / Save as PDF
+          </button>
+          <button type="button" onclick="closeMonthlyStatementModal()"
+                  class="cb-btn h-9 px-3 text-xs font-medium cursor-pointer">
+            Close
+          </button>
+        </div>
+      </div>
+
+      <!-- A4 Paper Live Preview -->
+      <div class="p-4 sm:p-6 overflow-y-auto bg-neutral-900/60 flex-1">
+        <div id="statementPreviewPaper" class="bg-white text-gray-900 rounded-md shadow-xl p-6 sm:p-8 max-w-[794px] mx-auto text-xs leading-relaxed">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HIDDEN CLEAN A4 SHEET USED FOR ACTUAL BROWSER PRINT / SAVE AS PDF -->
+  <div id="monthlyStatementPrintSheet" class="text-xs leading-relaxed"></div>
+
+  <!-- LIVE CLOUD SYNC (FIREBASE REALTIME) SETUP MODAL -->
+  <div id="cloudSyncModalOverlay" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="cb-card w-full max-w-xl p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b border-[var(--border-line)]">
+        <div>
+          <p class="text-[11px] uppercase tracking-[0.14em] text-[var(--text-secondary)] m-0">
+            Multi-Device Live Database
+          </p>
+          <h2 class="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0 mt-0.5">
+            Live Sync for Friends (Firebase Realtime DB)
+          </h2>
+        </div>
+        <button type="button" onclick="closeCloudSyncModal()" class="cb-btn h-8 px-3 text-xs font-medium cursor-pointer">
+          Close
+        </button>
+      </div>
+
+      <p class="text-xs text-[var(--text-secondary)] leading-relaxed m-0">
+        Connect a free <strong class="text-[var(--text-primary)]">Firebase Realtime Database URL</strong> so all your friends see live updates instantly from any phone or laptop.
+      </p>
+
+      <div class="cb-subpanel p-3.5 space-y-2 text-xs text-[var(--text-secondary)]">
+        <div class="font-semibold text-[var(--text-primary)]">2-Minute Free Setup:</div>
+        <ol class="list-decimal list-inside space-y-1 m-0">
+          <li>Go to <strong class="text-[var(--text-primary)]">console.firebase.google.com</strong> &rarr; Create a free project.</li>
+          <li>Open <strong class="text-[var(--text-primary)]">Build &gt; Realtime Database &gt; Create Database</strong> (Start in <strong>Test Mode</strong>).</li>
+          <li>Copy the Database URL (e.g., <code class="text-[var(--text-primary)]">https://your-app-default-rtdb.firebaseio.com</code>) and paste below.</li>
+        </ol>
+      </div>
+
+      <form onsubmit="saveCloudSyncConfig(event)" class="space-y-3">
+        <div>
+          <label for="firebaseDbUrlInput" class="block text-xs text-[var(--text-secondary)] mb-1">
+            Firebase Realtime Database URL
+          </label>
+          <input id="firebaseDbUrlInput" type="url" placeholder="https://chut-bank-default-rtdb.firebaseio.com"
+                 class="cb-input w-full h-10 px-3 text-xs sm:text-sm" />
+        </div>
+
+        <div>
+          <label for="cloudRoomCodeInput" class="block text-xs text-[var(--text-secondary)] mb-1">
+            Shared Fund Room ID (Same for all friends)
+          </label>
+          <input id="cloudRoomCodeInput" type="text" placeholder="e.g., chut-bank-main"
+                 class="cb-input w-full h-10 px-3 text-xs sm:text-sm" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <button type="button" onclick="disconnectCloudSync()" class="cb-btn h-9 px-3 text-xs font-medium cursor-pointer">
+            Disconnect
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="pullFromCloud(true)" class="cb-btn h-9 px-3.5 text-xs font-medium cursor-pointer">
+              Pull Now
+            </button>
+            <button type="submit" class="cb-btn-solid h-9 px-4 text-xs sm:text-sm font-semibold cursor-pointer">
+              Save &amp; Sync Live
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
-    // Fixed Prize Bond price set by government: ৳100 per piece
-    const PRIZE_BOND_PRICE = 100;
+    const STORAGE_KEY = 'chut_bank_dashboard_state_v1';
+    const CLOUD_CFG_KEY = 'chut_bank_cloud_cfg_v1';
+    const TODAY_DATE = new Date();
 
-    // App state
+    function getLocalIsoDate(d = new Date()) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getMonthKey(year, monthIdx) {
+      return `${year}-${String(monthIdx + 1).padStart(2, '0')}`;
+    }
+
     const state = {
-      baseCapital: 0, // Cash reserve outside stocks & prize bonds
-      prizeBondQty: 0,  // 0 pieces until purchased
-      dailyPnl: 0,
+      theme: 'dark',
+      currentPage: 'overview',
       timeframe: '7D',
-      addedAssets: [],
+      baseCapital: 0,
+      dailyPnl: 0,
+      prizeBonds: [],
       stocks: [],
-      emailFilter: 'All',
-      selectedEmailId: 101,
+      addedAssets: [],
+      cashTransactions: [],
+      profitLogs: [],
+      mdYear: TODAY_DATE.getFullYear(),
+      mdMonth: TODAY_DATE.getMonth(),
+      mdSelectedDate: getLocalIsoDate(TODAY_DATE),
       mdMembers: [],
-      mdCalYear: 2026,
-      mdCalMonth: 11, // 0-indexed (11 = December)
-      mdSelectedDate: '2026-12-21',
-      emails: [
-        {
-          id: 101,
-          category: 'Trades',
-          sender: 'noreply@brokerage-demo.com',
-          subject: 'Trade Confirmation: Bought 10 shares of SAMPLE-A',
-          date: 'Today, 11:42 AM',
-          body: 'Dear Client,\n\nYour buy order has been executed successfully.\n• Ticker: SAMPLE-A\n• Quantity: 10 shares\n• Execution Price: ৳24.00\n• Total Cost: ৳240.00\n\nThank you for trading with us.'
-        },
-        {
-          id: 102,
-          category: 'Dividends',
-          sender: 'alerts@cdbl-demo.com',
-          subject: 'Cash Dividend Credit Notification',
-          date: 'Yesterday, 4:15 PM',
-          body: 'Dear Investor,\n\nA cash dividend of ৳45.00 has been credited to your linked bank account for the current fiscal year.'
-        },
-        {
-          id: 103,
-          category: 'Alerts',
-          sender: 'info@prizebond-demo.gov',
-          subject: 'Prize Bond Draw Schedule Reminder',
-          date: 'Dec 15, 2026',
-          body: 'Reminder: The upcoming ৳100 Prize Bond draw will be published shortly. Keep your bond serial numbers ready.'
-        }
-      ]
-    };
-
-    const CASHFLOW_DATA = {
-      '7D': {
-        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-        values: [0, 0, 0, 0, 0, 0, 0]
-      },
-      '1M': {
-        labels: ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4'],
-        values: [0, 0, 0, 0]
-      },
-      '6M': {
-        labels: ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-        values: [0, 0, 0, 0, 0, 0]
-      },
-      '1Y': {
-        labels: ['Q1', 'Q2', 'Q3', 'Q4'],
-        values: [0, 0, 0, 0]
-      }
+      gasWebAppUrl: '',
+      cloudDbUrl: '',
+      cloudRoomId: 'chut-bank-main',
+      lastSyncedAt: 0,
+      emailFilter: 'All',
+      selectedEmailId: '',
+      emails: []
     };
 
     let cashflowChartInstance = null;
     let allocationChartInstance = null;
+    let cloudPollTimer = null;
 
-    function formatTk(num) {
-      const rounded = Math.round((Number(num) || 0) * 100) / 100;
-      const formatted = Number.isInteger(rounded)
-        ? rounded.toLocaleString('en-US')
-        : rounded.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
-      return `৳${formatted}`;
+    function formatTk(val) {
+      const num = Number(val) || 0;
+      return `৳${num.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getCssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#d1d5db';
     }
 
     function setStatus(msg) {
@@ -1088,439 +1501,918 @@
       if (el) el.textContent = msg;
     }
 
-    function getStocksTotals() {
-      const invested = state.stocks.reduce((sum, s) => sum + (s.qty * s.buyPrice), 0);
-      const currentValue = state.stocks.reduce((sum, s) => sum + (s.qty * s.currentPrice), 0);
-      const pnl = currentValue - invested;
-      const pnlPct = invested > 0 ? ((pnl / invested) * 100) : 0;
-      return { invested, currentValue, pnl, pnlPct };
+    function saveAppState(skipCloudPush = false) {
+      const snapshot = {
+        theme: state.theme,
+        currentPage: state.currentPage,
+        timeframe: state.timeframe,
+        baseCapital: state.baseCapital,
+        dailyPnl: state.dailyPnl,
+        prizeBonds: state.prizeBonds,
+        stocks: state.stocks,
+        addedAssets: state.addedAssets,
+        cashTransactions: state.cashTransactions,
+        profitLogs: state.profitLogs,
+        mdMembers: state.mdMembers,
+        gasWebAppUrl: state.gasWebAppUrl
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+      } catch (err) {
+        console.warn('Unable to save state to localStorage:', err);
+      }
+      if (!skipCloudPush && state.cloudDbUrl) {
+        pushToCloud(snapshot);
+      }
     }
 
-    function getTotalNetWorth() {
-      const bondsValue = state.prizeBondQty * PRIZE_BOND_PRICE;
-      const stocksValue = getStocksTotals().currentValue;
-      const extraTotal = state.addedAssets.reduce((sum, item) => sum + item.amount, 0);
-      return state.baseCapital + bondsValue + stocksValue + extraTotal;
+    function loadAppState() {
+      try {
+        const cloudRaw = localStorage.getItem(CLOUD_CFG_KEY);
+        if (cloudRaw) {
+          const c = JSON.parse(cloudRaw);
+          if (c && typeof c.cloudDbUrl === 'string') state.cloudDbUrl = c.cloudDbUrl;
+          if (c && typeof c.cloudRoomId === 'string' && c.cloudRoomId.trim()) state.cloudRoomId = c.cloudRoomId.trim();
+        }
+      } catch (e) {}
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        applySnapshotToState(parsed);
+      } catch (err) {
+        console.warn('Unable to load state from localStorage:', err);
+      }
     }
 
-    function getAllocationItems() {
-      const stocksVal = getStocksTotals().currentValue;
-      const items = [
-        { label: 'Stocks', amount: stocksVal },
-        { label: 'Cash Reserve', amount: state.baseCapital },
-        { label: 'Prize Bonds', amount: state.prizeBondQty * PRIZE_BOND_PRICE },
-        ...state.addedAssets.map(a => ({ label: a.name, amount: a.amount }))
-      ];
-      return items.filter(i => i.amount > 0);
+    function applySnapshotToState(parsed) {
+      if (!parsed || typeof parsed !== 'object') return;
+      if (parsed.theme === 'dark' || parsed.theme === 'white') state.theme = parsed.theme;
+      if (parsed.currentPage) state.currentPage = parsed.currentPage;
+      if (parsed.timeframe) state.timeframe = parsed.timeframe;
+      if (typeof parsed.baseCapital === 'number') state.baseCapital = parsed.baseCapital;
+      if (typeof parsed.dailyPnl === 'number') state.dailyPnl = parsed.dailyPnl;
+      if (Array.isArray(parsed.prizeBonds)) state.prizeBonds = parsed.prizeBonds;
+      if (Array.isArray(parsed.stocks)) state.stocks = parsed.stocks;
+      if (Array.isArray(parsed.addedAssets)) state.addedAssets = parsed.addedAssets;
+      if (Array.isArray(parsed.cashTransactions)) state.cashTransactions = parsed.cashTransactions;
+      if (Array.isArray(parsed.profitLogs)) state.profitLogs = parsed.profitLogs;
+      if (Array.isArray(parsed.mdMembers)) state.mdMembers = parsed.mdMembers;
+      if (typeof parsed.gasWebAppUrl === 'string') state.gasWebAppUrl = parsed.gasWebAppUrl;
     }
 
-    function syncHeaderAndSummary() {
-      const netWorth = getTotalNetWorth();
-      const bondsNetInvestment = state.prizeBondQty * PRIZE_BOND_PRICE;
-      const stocksStats = getStocksTotals();
+    function getCloudEndpoint() {
+      const base = (state.cloudDbUrl || '').trim().replace(/\/+$/, '');
+      if (!base) return '';
+      const room = encodeURIComponent((state.cloudRoomId || 'chut-bank-main').trim());
+      return `${base}/funds/${room}.json`;
+    }
+
+    function updateCloudSyncBadge(online, text) {
+      const dot = document.getElementById('cloudSyncDot');
+      const label = document.getElementById('cloudSyncLabel');
+      if (dot) {
+        dot.style.backgroundColor = online ? '#d1d5db' : '#6b7280';
+        dot.style.boxShadow = online ? '0 0 8px #ffffff' : 'none';
+      }
+      if (label) label.textContent = text || (online ? 'Live On' : 'Live Sync');
+    }
+
+    async function pushToCloud(snapshot) {
+      const endpoint = getCloudEndpoint();
+      if (!endpoint) return;
+      try {
+        updateCloudSyncBadge(true, 'Syncing...');
+        const updatedAt = Date.now();
+        const res = await fetch(endpoint, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ updatedAt, data: snapshot })
+        });
+        if (res.ok) {
+          state.lastSyncedAt = updatedAt;
+          updateCloudSyncBadge(true, 'Live On');
+        } else {
+          updateCloudSyncBadge(false, 'Sync Error');
+        }
+      } catch (err) {
+        updateCloudSyncBadge(false, 'Offline');
+      }
+    }
+
+    async function pullFromCloud(forceOverwrite = false) {
+      const endpoint = getCloudEndpoint();
+      if (!endpoint) return;
+      try {
+        const res = await fetch(endpoint);
+        if (!res.ok) {
+          updateCloudSyncBadge(false, 'Sync Error');
+          return;
+        }
+        const remote = await res.json();
+        updateCloudSyncBadge(true, 'Live On');
+        if (remote && remote.data) {
+          const remoteTs = Number(remote.updatedAt) || 0;
+          if (forceOverwrite || remoteTs > state.lastSyncedAt) {
+            state.lastSyncedAt = remoteTs;
+            applySnapshotToState(remote.data);
+            saveAppState(true);
+            applyTheme();
+            renderAll();
+            if (forceOverwrite) setStatus('Pulled latest live data from Cloud.');
+          }
+        } else if (forceOverwrite) {
+          saveAppState(false);
+          setStatus('Initialized Cloud database with your current data.');
+        }
+      } catch (err) {
+        updateCloudSyncBadge(false, 'Offline');
+      }
+    }
+
+    function startCloudAutoSync() {
+      if (cloudPollTimer) clearInterval(cloudPollTimer);
+      if (!getCloudEndpoint()) {
+        updateCloudSyncBadge(false, 'Live Sync');
+        return;
+      }
+      pullFromCloud(false);
+      cloudPollTimer = setInterval(() => pullFromCloud(false), 5000);
+    }
+
+    function openCloudSyncModal() {
+      const overlay = document.getElementById('cloudSyncModalOverlay');
+      const urlInput = document.getElementById('firebaseDbUrlInput');
+      const roomInput = document.getElementById('cloudRoomCodeInput');
+      if (urlInput) urlInput.value = state.cloudDbUrl || '';
+      if (roomInput) roomInput.value = state.cloudRoomId || 'chut-bank-main';
+      if (overlay) overlay.classList.remove('hidden');
+    }
+
+    function closeCloudSyncModal() {
+      const overlay = document.getElementById('cloudSyncModalOverlay');
+      if (overlay) overlay.classList.add('hidden');
+    }
+
+    function saveCloudSyncConfig(event) {
+      event.preventDefault();
+      const urlInput = document.getElementById('firebaseDbUrlInput');
+      const roomInput = document.getElementById('cloudRoomCodeInput');
+      state.cloudDbUrl = (urlInput ? urlInput.value : '').trim();
+      state.cloudRoomId = (roomInput && roomInput.value.trim()) ? roomInput.value.trim() : 'chut-bank-main';
+      localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify({
+        cloudDbUrl: state.cloudDbUrl,
+        cloudRoomId: state.cloudRoomId
+      }));
+      closeCloudSyncModal();
+      if (state.cloudDbUrl) {
+        startCloudAutoSync();
+        setStatus('Live Cloud Sync connected! Share the URL & Room ID with your friends.');
+      } else {
+        updateCloudSyncBadge(false, 'Live Sync');
+      }
+    }
+
+    function disconnectCloudSync() {
+      state.cloudDbUrl = '';
+      localStorage.removeItem(CLOUD_CFG_KEY);
+      if (cloudPollTimer) clearInterval(cloudPollTimer);
+      updateCloudSyncBadge(false, 'Live Sync');
+      closeCloudSyncModal();
+      setStatus('Disconnected from Cloud Sync (using local browser storage).');
+    }
+
+    function exportAppBackup() {
+      const payload = {
+        app: 'Chut bank',
+        exportedAt: new Date().toISOString(),
+        data: {
+          theme: state.theme,
+          baseCapital: state.baseCapital,
+          dailyPnl: state.dailyPnl,
+          prizeBonds: state.prizeBonds,
+          stocks: state.stocks,
+          addedAssets: state.addedAssets,
+          cashTransactions: state.cashTransactions,
+          profitLogs: state.profitLogs,
+          mdMembers: state.mdMembers,
+          gasWebAppUrl: state.gasWebAppUrl
+        }
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `chut-bank-backup-${getLocalIsoDate()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setStatus('JSON backup file exported.');
+    }
+
+    function importAppBackup(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const data = parsed.data || parsed;
+          if (typeof data.baseCapital === 'number') state.baseCapital = data.baseCapital;
+          if (typeof data.dailyPnl === 'number') state.dailyPnl = data.dailyPnl;
+          if (Array.isArray(data.prizeBonds)) state.prizeBonds = data.prizeBonds;
+          if (Array.isArray(data.stocks)) state.stocks = data.stocks;
+          if (Array.isArray(data.addedAssets)) state.addedAssets = data.addedAssets;
+          if (Array.isArray(data.cashTransactions)) state.cashTransactions = data.cashTransactions;
+          if (Array.isArray(data.profitLogs)) state.profitLogs = data.profitLogs;
+          if (Array.isArray(data.mdMembers)) state.mdMembers = data.mdMembers;
+          if (typeof data.gasWebAppUrl === 'string') state.gasWebAppUrl = data.gasWebAppUrl;
+          saveAppState();
+          renderAll();
+          setStatus('Backup restored successfully.');
+        } catch (err) {
+          setStatus('Invalid backup JSON file.');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function getTotals() {
+      const prizeBondsTotal = state.prizeBonds.length * 100;
+      const stocksInvestedTotal = state.stocks.reduce((sum, s) => sum + ((Number(s.qty) || 0) * (Number(s.buyPrice) || 0)), 0);
+      const stocksCurrentTotal = state.stocks.reduce((sum, s) => sum + ((Number(s.qty) || 0) * (Number(s.currentPrice) || 0)), 0);
+      const stocksPnl = stocksCurrentTotal - stocksInvestedTotal;
+      const addedAssetsTotal = state.addedAssets.reduce((sum, a) => sum + (Number(a.amount) || 0), 0);
+      const recordedProfitTotal = state.profitLogs.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+
+      const netWorth = (Number(state.baseCapital) || 0) + prizeBondsTotal + stocksCurrentTotal + addedAssetsTotal;
+      const totalNetProfit = recordedProfitTotal + stocksPnl;
+      const principalCapital = Math.max(0, netWorth - totalNetProfit);
+
+      return {
+        prizeBondsTotal,
+        stocksInvestedTotal,
+        stocksCurrentTotal,
+        stocksPnl,
+        addedAssetsTotal,
+        recordedProfitTotal,
+        totalNetProfit,
+        principalCapital,
+        netWorth
+      };
+    }
+
+    function updateNetWorthHeader() {
+      const totals = getTotals();
       const nwEl = document.getElementById('headerNetWorth');
       const pnlEl = document.getElementById('headerDailyPnl');
-      const totalLabel = document.getElementById('allocationTotalLabel');
-      const bondQtyEl = document.getElementById('prizeBondQuantityText');
-      const bondInvestmentEl = document.getElementById('prizeBondNetInvestmentText');
-      const stocksInvEl = document.getElementById('stocksInvestedText');
-      const stocksValEl = document.getElementById('stocksCurrentValueText');
-      const stocksPnlEl = document.getElementById('stocksTotalPnlText');
+      const cashEl = document.getElementById('overviewCashReserveText');
+      const allocTotalEl = document.getElementById('allocationTotalLabel');
 
-      if (nwEl) nwEl.textContent = formatTk(netWorth);
+      if (nwEl) nwEl.textContent = formatTk(totals.netWorth);
+      if (cashEl) cashEl.textContent = formatTk(state.baseCapital);
+      if (allocTotalEl) allocTotalEl.textContent = `Total: ${formatTk(totals.netWorth)}`;
 
       if (pnlEl) {
-        if (state.dailyPnl >= 0) {
-          pnlEl.textContent = `(+${formatTk(state.dailyPnl)})`;
-          pnlEl.style.color = 'var(--profit-color)';
-        } else {
-          pnlEl.textContent = `(${formatTk(state.dailyPnl)})`;
-          pnlEl.style.color = 'var(--loss-color)';
-        }
-      }
-
-      if (totalLabel) {
-        totalLabel.textContent = `Total: ${formatTk(netWorth)}`;
-      }
-
-      if (bondQtyEl) {
-        bondQtyEl.textContent = `${state.prizeBondQty} ${state.prizeBondQty === 1 ? 'Piece' : 'Pieces'}`;
-      }
-
-      if (bondInvestmentEl) {
-        bondInvestmentEl.textContent = formatTk(bondsNetInvestment);
-      }
-
-      if (stocksInvEl) {
-        stocksInvEl.textContent = formatTk(stocksStats.invested);
-      }
-
-      if (stocksValEl) {
-        stocksValEl.textContent = formatTk(stocksStats.currentValue);
-      }
-
-      if (stocksPnlEl) {
-        const sign = stocksStats.pnl >= 0 ? '+' : '-';
-        const pctSign = stocksStats.pnlPct >= 0 ? '+' : '';
-        stocksPnlEl.textContent = `${sign}${formatTk(Math.abs(stocksStats.pnl))} (${pctSign}${stocksStats.pnlPct.toFixed(1)}%)`;
-        stocksPnlEl.style.color = stocksStats.pnl >= 0 ? 'var(--profit-color)' : 'var(--loss-color)';
+        const pnl = Number(state.dailyPnl) || 0;
+        const sign = pnl >= 0 ? '+' : '-';
+        pnlEl.textContent = `(${sign}${formatTk(Math.abs(pnl))})`;
+        pnlEl.style.color = pnl >= 0 ? 'var(--profit-color)' : 'var(--loss-color)';
       }
     }
 
     function setDailyPnl(amount) {
-      state.dailyPnl = amount;
-      syncHeaderAndSummary();
-      setStatus(`Updated daily P&L to ${amount >= 0 ? '+' : ''}${formatTk(amount)}.`);
+      state.dailyPnl = Number(amount) || 0;
+      saveAppState();
+      updateNetWorthHeader();
+      setStatus(`Daily P&L updated to ${state.dailyPnl >= 0 ? '+' : '-'}${formatTk(Math.abs(state.dailyPnl))}.`);
+    }
+
+    function resetAllToZero() {
+      state.baseCapital = 0;
+      state.dailyPnl = 0;
+      state.prizeBonds = [];
+      state.stocks = [];
+      state.addedAssets = [];
+      state.cashTransactions = [];
+      state.profitLogs = [];
+      state.mdMembers = [];
+      saveAppState();
+      renderAll();
+      setStatus('All balances, holdings, and records reset to ৳0.');
+    }
+
+    function applyTheme() {
+      const root = document.documentElement;
+      const icon = document.getElementById('themeIcon');
+      const label = document.getElementById('themeLabel');
+      if (state.theme === 'white') {
+        root.classList.add('theme-white');
+        if (icon) icon.textContent = '☾';
+        if (label) label.textContent = 'Dark';
+      } else {
+        root.classList.remove('theme-white');
+        if (icon) icon.textContent = '☀';
+        if (label) label.textContent = 'White';
+      }
     }
 
     function toggleTheme() {
-      const root = document.documentElement;
-      const isWhite = root.classList.toggle('theme-white');
-      const iconEl = document.getElementById('themeIcon');
-      const labelEl = document.getElementById('themeLabel');
-
-      if (iconEl) iconEl.textContent = isWhite ? '☾' : '☀';
-      if (labelEl) labelEl.textContent = isWhite ? 'Dark' : 'White';
-
+      state.theme = state.theme === 'dark' ? 'white' : 'dark';
+      applyTheme();
+      saveAppState();
       renderCharts();
-      setStatus(isWhite ? 'Switched to White theme.' : 'Switched to Dark Glassmorphism with Gray Glow.');
+      setStatus(`Switched to ${state.theme === 'white' ? 'White' : 'Dark Glassmorphism'} theme.`);
     }
 
-    function toggleDashboardMenu(forceState) {
+    function toggleDashboardMenu() {
       const menu = document.getElementById('dashboardMenu');
       const btn = document.getElementById('dashboardMenuBtn');
-      const chevron = document.getElementById('dashboardChevron');
-      if (!menu || !btn) return;
-
-      const shouldOpen = typeof forceState === 'boolean' ? forceState : menu.classList.contains('hidden');
-      menu.classList.toggle('hidden', !shouldOpen);
-      btn.setAttribute('aria-expanded', String(shouldOpen));
-      if (chevron) chevron.textContent = shouldOpen ? '▲' : '▼';
+      const chev = document.getElementById('dashboardChevron');
+      if (!menu) return;
+      const willShow = menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !willShow);
+      if (btn) btn.setAttribute('aria-expanded', String(willShow));
+      if (chev) chev.textContent = willShow ? '▲' : '▼';
     }
 
-    function switchPageView(view) {
-      const overviewEl = document.getElementById('overviewPage');
-      const bondsEl = document.getElementById('bondsPage');
-      const stocksEl = document.getElementById('stocksPage');
-      const emailEl = document.getElementById('emailPage');
-      const mdEl = document.getElementById('mdPage');
-      const navOverview = document.getElementById('navOverviewBtn');
-      const navBonds = document.getElementById('navBondsBtn');
-      const navStocks = document.getElementById('navStocksBtn');
-      const navEmail = document.getElementById('navEmailBtn');
-      const navMd = document.getElementById('navMdBtn');
-
-      if (navOverview) navOverview.className = 'cb-btn h-8 px-3 text-xs font-medium cursor-pointer';
-      if (navBonds) navBonds.className = 'cb-btn h-8 px-3 text-xs font-medium cursor-pointer';
-      if (navStocks) navStocks.className = 'cb-btn h-8 px-3 text-xs font-medium cursor-pointer';
-      if (navEmail) navEmail.className = 'cb-btn h-8 px-3 text-xs font-medium cursor-pointer';
-      if (navMd) navMd.className = 'cb-btn h-8 px-3 text-xs font-medium cursor-pointer';
-
-      if (view === 'bonds') {
-        overviewEl?.classList.add('hidden');
-        stocksEl?.classList.add('hidden');
-        emailEl?.classList.add('hidden');
-        mdEl?.classList.add('hidden');
-        bondsEl?.classList.remove('hidden');
-        if (navBonds) navBonds.className = 'cb-btn-solid h-8 px-3 text-xs font-semibold cursor-pointer';
-        syncHeaderAndSummary();
-        setStatus('Opened Prize Bonds page (Fixed ৳100 per piece).');
-      } else if (view === 'stocks') {
-        overviewEl?.classList.add('hidden');
-        bondsEl?.classList.add('hidden');
-        emailEl?.classList.add('hidden');
-        mdEl?.classList.add('hidden');
-        stocksEl?.classList.remove('hidden');
-        if (navStocks) navStocks.className = 'cb-btn-solid h-8 px-3 text-xs font-semibold cursor-pointer';
-        renderStocksTable();
-        syncHeaderAndSummary();
-        setStatus('Opened Stocks page. Update Current Price to calculate exact Profit / Loss.');
-      } else if (view === 'email') {
-        overviewEl?.classList.add('hidden');
-        bondsEl?.classList.add('hidden');
-        stocksEl?.classList.add('hidden');
-        mdEl?.classList.add('hidden');
-        emailEl?.classList.remove('hidden');
-        if (navEmail) navEmail.className = 'cb-btn-solid h-8 px-3 text-xs font-semibold cursor-pointer';
-        renderEmails();
-        setStatus('Opened Email Inbox. Connect Google Apps Script URL for live auto-sync.');
-      } else if (view === 'md') {
-        overviewEl?.classList.add('hidden');
-        bondsEl?.classList.add('hidden');
-        stocksEl?.classList.add('hidden');
-        emailEl?.classList.add('hidden');
-        mdEl?.classList.remove('hidden');
-        if (navMd) navMd.className = 'cb-btn-solid h-8 px-3 text-xs font-semibold cursor-pointer';
-        renderMdPage();
-        setStatus('Opened MD page. Click any member status to toggle Paid / Unpaid.');
-      } else {
-        bondsEl?.classList.add('hidden');
-        stocksEl?.classList.add('hidden');
-        emailEl?.classList.add('hidden');
-        mdEl?.classList.add('hidden');
-        overviewEl?.classList.remove('hidden');
-        if (navOverview) navOverview.className = 'cb-btn-solid h-8 px-3 text-xs font-semibold cursor-pointer';
-        syncHeaderAndSummary();
-        renderCharts();
-        setStatus('Viewing Overview.');
-      }
+    function closeDashboardMenu() {
+      const menu = document.getElementById('dashboardMenu');
+      const btn = document.getElementById('dashboardMenuBtn');
+      const chev = document.getElementById('dashboardChevron');
+      if (menu) menu.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+      if (chev) chev.textContent = '▼';
     }
 
-    // --- MD PAGE: MEMBER PAYMENTS & CALENDAR ---
-    function getMdMonthKey() {
-      const m = String(state.mdCalMonth + 1).padStart(2, '0');
-      return `${state.mdCalYear}-${m}`;
+    function selectMenuItem(item) {
+      closeDashboardMenu();
+      if (item === 'Bonds') switchPageView('bonds');
+      else if (item === 'Stocks') switchPageView('stocks');
+      else if (item === 'Email Inbox') switchPageView('email');
     }
 
-    function saveMdMembers() {
-      try {
-        localStorage.setItem('chut_bank_md_members', JSON.stringify(state.mdMembers));
-      } catch (e) {}
-    }
+    function switchPageView(page) {
+      state.currentPage = page;
+      saveAppState();
 
-    function loadMdMembers() {
-      try {
-        const raw = localStorage.getItem('chut_bank_md_members');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) state.mdMembers = parsed;
+      const pages = {
+        overview: document.getElementById('overviewPage'),
+        bonds: document.getElementById('bondsPage'),
+        stocks: document.getElementById('stocksPage'),
+        email: document.getElementById('emailPage'),
+        md: document.getElementById('mdPage')
+      };
+
+      const navBtns = {
+        overview: document.getElementById('navOverviewBtn'),
+        bonds: document.getElementById('navBondsBtn'),
+        stocks: document.getElementById('navStocksBtn'),
+        email: document.getElementById('navEmailBtn'),
+        md: document.getElementById('navMdBtn')
+      };
+
+      Object.keys(pages).forEach(key => {
+        if (pages[key]) pages[key].classList.toggle('hidden', key !== page);
+        if (navBtns[key]) {
+          navBtns[key].className = key === page
+            ? 'cb-btn-solid h-8 px-3 text-xs font-semibold cursor-pointer'
+            : 'cb-btn h-8 px-3 text-xs font-medium cursor-pointer';
         }
-      } catch (e) {}
+      });
+
+      if (page === 'overview') renderCharts();
     }
 
-    function handleAddMdMember(event) {
+    function setTimeframe(tf) {
+      state.timeframe = tf;
+      saveAppState();
+      document.querySelectorAll('.tf-btn').forEach(btn => {
+        const active = btn.getAttribute('data-tf') === tf;
+        btn.className = active
+          ? 'tf-btn cb-btn-solid h-7 px-2.5 text-xs font-semibold cursor-pointer'
+          : 'tf-btn cb-btn h-7 px-2.5 text-xs font-medium cursor-pointer';
+      });
+      renderCashflowChart();
+    }
+
+    // Cash Reserve & Transaction History
+    function handleCashTransaction(event) {
       event.preventDefault();
-      const nameInput = document.getElementById('mdMemberNameInput');
-      const amountInput = document.getElementById('mdMemberAmountInput');
-      if (!nameInput || !amountInput) return;
+      const typeEl = document.getElementById('cashTxTypeInput');
+      const amtEl = document.getElementById('cashTxAmountInput');
+      const noteEl = document.getElementById('cashTxNoteInput');
 
-      const name = nameInput.value.trim();
-      const amount = parseFloat(amountInput.value);
-      if (!name || isNaN(amount) || amount <= 0) return;
+      const type = typeEl.value === 'out' ? 'out' : 'in';
+      const amount = parseFloat(amtEl.value);
+      if (!amount || amount <= 0) return;
 
-      state.mdMembers.push({
-        id: Date.now() + Math.random(),
-        name,
-        amount,
-        payments: {} // { 'YYYY-MM': 'YYYY-MM-DD' }
-      });
+      const note = (noteEl.value || '').trim() || (type === 'in' ? 'Cash Deposit' : 'Cash Withdrawal');
+      const now = new Date();
+      const dateStr = `${getLocalIsoDate(now)} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
 
-      nameInput.value = '';
-      amountInput.value = '';
-
-      saveMdMembers();
-      renderMdPage();
-      setStatus(`Added member "${name}" (${formatTk(amount)}/month) to MD.`);
-    }
-
-    function toggleMdMemberPayment(id) {
-      const member = state.mdMembers.find(m => m.id === id);
-      if (!member) return;
-
-      const monthKey = getMdMonthKey();
-      if (!member.payments) member.payments = {};
-
-      if (member.payments[monthKey]) {
-        delete member.payments[monthKey];
-        setStatus(`Marked ${member.name} as Unpaid for ${monthKey}.`);
+      if (type === 'in') {
+        state.baseCapital = (Number(state.baseCapital) || 0) + amount;
       } else {
-        member.payments[monthKey] = state.mdSelectedDate;
-        setStatus(`Marked ${member.name} as Paid on ${state.mdSelectedDate}.`);
+        state.baseCapital = Math.max(0, (Number(state.baseCapital) || 0) - amount);
       }
 
-      saveMdMembers();
-      renderMdPage();
-    }
-
-    function removeMdMember(id) {
-      const target = state.mdMembers.find(m => m.id === id);
-      state.mdMembers = state.mdMembers.filter(m => m.id !== id);
-      saveMdMembers();
-      renderMdPage();
-      if (target) setStatus(`Removed member "${target.name}" from MD.`);
-    }
-
-    function changeMdMonth(delta) {
-      state.mdCalMonth += delta;
-      if (state.mdCalMonth < 0) {
-        state.mdCalMonth = 11;
-        state.mdCalYear -= 1;
-      } else if (state.mdCalMonth > 11) {
-        state.mdCalMonth = 0;
-        state.mdCalYear += 1;
-      }
-      const m = String(state.mdCalMonth + 1).padStart(2, '0');
-      state.mdSelectedDate = `${state.mdCalYear}-${m}-01`;
-      renderMdPage();
-    }
-
-    function selectMdDate(dateStr) {
-      state.mdSelectedDate = dateStr;
-      renderMdCalendar();
-    }
-
-    function renderMdPage() {
-      const monthKey = getMdMonthKey();
-      let collected = 0;
-      let pending = 0;
-      let paidCount = 0;
-
-      state.mdMembers.forEach(m => {
-        const isPaid = Boolean(m.payments && m.payments[monthKey]);
-        if (isPaid) {
-          collected += m.amount;
-          paidCount += 1;
-        } else {
-          pending += m.amount;
-        }
+      state.cashTransactions.unshift({
+        id: `tx-${Date.now()}`,
+        isoDate: getLocalIsoDate(now),
+        date: dateStr,
+        type,
+        amount,
+        note
       });
 
-      const colEl = document.getElementById('mdCollectedText');
-      const penEl = document.getElementById('mdPendingText');
-      const cntEl = document.getElementById('mdCountText');
-      if (colEl) colEl.textContent = formatTk(collected);
-      if (penEl) penEl.textContent = formatTk(pending);
-      if (cntEl) cntEl.textContent = `${paidCount} / ${state.mdMembers.length} Paid`;
-
-      const tbody = document.getElementById('mdMembersTableBody');
-      if (tbody) {
-        if (state.mdMembers.length === 0) {
-          tbody.innerHTML = `
-            <tr>
-              <td colspan="4" class="py-5 px-3.5 text-center italic text-xs text-[var(--text-secondary)]">
-                No members added yet. Add member names and monthly amounts above.
-              </td>
-            </tr>
-          `;
-        } else {
-          tbody.innerHTML = state.mdMembers.map(m => {
-            const paidDate = m.payments && m.payments[monthKey];
-            const isPaid = Boolean(paidDate);
-            const btnStyle = isPaid
-              ? 'background-color: var(--accent-solid); color: var(--accent-text); border-color: var(--accent-solid);'
-              : 'background-color: rgba(239, 68, 68, 0.14); color: var(--loss-color); border-color: rgba(239, 68, 68, 0.4);';
-            const badgeText = isPaid ? `✓ Paid (${paidDate.slice(5)})` : '✕ Unpaid';
-
-            return `
-              <tr class="border-b border-[var(--border-line)] last:border-b-0">
-                <td class="py-2.5 px-3.5 font-semibold text-[var(--text-primary)]">${escapeHtml(m.name)}</td>
-                <td class="py-2.5 px-3.5 text-right tabular-nums text-[var(--text-primary)]">${formatTk(m.amount)}</td>
-                <td class="py-2.5 px-3.5 text-center">
-                  <button type="button" onclick="toggleMdMemberPayment(${m.id})"
-                          style="${btnStyle}"
-                          class="px-3 py-1 rounded-full border text-xs font-semibold cursor-pointer transition-all tabular-nums">
-                    ${badgeText}
-                  </button>
-                </td>
-                <td class="py-2.5 px-3.5 text-right">
-                  <button type="button" onclick="removeMdMember(${m.id})"
-                          class="cb-btn h-7 px-2.5 text-xs cursor-pointer">
-                    Remove
-                  </button>
-                </td>
-              </tr>
-            `;
-          }).join('');
-        }
-      }
-
-      renderMdCalendar();
+      amtEl.value = '';
+      noteEl.value = '';
+      saveAppState();
+      renderAll();
+      setStatus(`${type === 'in' ? 'Added' : 'Withdrew'} ${formatTk(amount)} (${note}).`);
     }
 
-    function renderMdCalendar() {
-      const titleEl = document.getElementById('mdCalendarMonthTitle');
-      const dateLabelEl = document.getElementById('mdSelectedDateLabel');
-      const gridEl = document.getElementById('mdCalendarGrid');
-      const listEl = document.getElementById('mdDatePaymentsList');
-      if (!gridEl) return;
+    function undoCashTransaction(txId) {
+      const idx = state.cashTransactions.findIndex(t => t.id === txId);
+      if (idx === -1) return;
+      const tx = state.cashTransactions[idx];
 
-      const monthNames = [
-        'January', 'February', 'March', 'April', 'May', 'June',
-        'July', 'August', 'September', 'October', 'November', 'December'
-      ];
-
-      if (titleEl) {
-        titleEl.textContent = `${monthNames[state.mdCalMonth]} ${state.mdCalYear}`;
-      }
-      if (dateLabelEl) {
-        dateLabelEl.textContent = `Selected Date: ${state.mdSelectedDate}`;
+      if (tx.type === 'in') {
+        state.baseCapital = Math.max(0, (Number(state.baseCapital) || 0) - (Number(tx.amount) || 0));
+      } else {
+        state.baseCapital = (Number(state.baseCapital) || 0) + (Number(tx.amount) || 0);
       }
 
-      const firstDay = new Date(state.mdCalYear, state.mdCalMonth, 1).getDay();
-      const daysInMonth = new Date(state.mdCalYear, state.mdCalMonth + 1, 0).getDate();
-      const monthKey = getMdMonthKey();
+      state.cashTransactions.splice(idx, 1);
+      saveAppState();
+      renderAll();
+      setStatus(`Reversed transaction: ${tx.note}.`);
+    }
 
-      // Map dates in current month that have payments
-      const paidDatesSet = new Set();
-      state.mdMembers.forEach(m => {
-        if (m.payments && m.payments[monthKey]) {
-          paidDatesSet.add(m.payments[monthKey]);
-        }
+    function renderCashTransactions() {
+      const emptyMsg = document.getElementById('emptyCashTxMsg');
+      const wrap = document.getElementById('cashTxTableWrap');
+      const tbody = document.getElementById('cashTxTableBody');
+      if (!emptyMsg || !wrap || !tbody) return;
+
+      if (state.cashTransactions.length === 0) {
+        emptyMsg.classList.remove('hidden');
+        wrap.classList.add('hidden');
+        tbody.innerHTML = '';
+        return;
+      }
+
+      emptyMsg.classList.add('hidden');
+      wrap.classList.remove('hidden');
+
+      tbody.innerHTML = state.cashTransactions.map(tx => `
+        <tr class="border-b border-[var(--border-line)] last:border-b-0">
+          <td class="py-2.5 px-3.5 text-xs text-[var(--text-secondary)] whitespace-nowrap">${escapeHtml(tx.date)}</td>
+          <td class="py-2.5 px-3.5 font-semibold text-xs ${tx.type === 'in' ? 'text-[var(--profit-color)]' : 'text-[var(--loss-color)]'}">
+            ${tx.type === 'in' ? '+ Cash In' : '- Cash Out'}
+          </td>
+          <td class="py-2.5 px-3.5 text-[var(--text-primary)]">${escapeHtml(tx.note)}</td>
+          <td class="py-2.5 px-3.5 text-right tabular-nums ${tx.type === 'in' ? 'text-[var(--profit-color)]' : 'text-[var(--loss-color)]'}">
+            ${tx.type === 'in' ? '+' : '-'}${formatTk(tx.amount)}
+          </td>
+          <td class="py-2.5 px-3.5 text-right">
+            <button type="button" onclick="undoCashTransaction('${escapeHtml(tx.id)}')"
+                    class="cb-btn h-7 px-2.5 text-xs cursor-pointer">
+              Undo
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Add Asset
+    function handleAddAsset(event) {
+      event.preventDefault();
+      const nameEl = document.getElementById('assetNameInput');
+      const amtEl = document.getElementById('assetAmountInput');
+      const name = (nameEl.value || '').trim();
+      const amount = parseFloat(amtEl.value);
+      if (!name || !amount || amount <= 0) return;
+
+      state.addedAssets.push({
+        id: `ast-${Date.now()}`,
+        name,
+        amount
       });
 
-      let cellsHtml = '';
-      for (let i = 0; i < firstDay; i++) {
-        cellsHtml += `<div class="h-9"></div>`;
+      nameEl.value = '';
+      amtEl.value = '';
+      saveAppState();
+      renderAll();
+      setStatus(`Added asset "${name}" (${formatTk(amount)}).`);
+    }
+
+    function removeAddedAsset(id) {
+      state.addedAssets = state.addedAssets.filter(a => a.id !== id);
+      saveAppState();
+      renderAll();
+      setStatus('Asset removed.');
+    }
+
+    function renderAddedAssets() {
+      const emptyMsg = document.getElementById('emptyAssetsMsg');
+      const wrap = document.getElementById('addedAssetsTableWrap');
+      const tbody = document.getElementById('addedAssetsBody');
+      if (!emptyMsg || !wrap || !tbody) return;
+
+      if (state.addedAssets.length === 0) {
+        emptyMsg.classList.remove('hidden');
+        wrap.classList.add('hidden');
+        tbody.innerHTML = '';
+        return;
       }
 
-      for (let d = 1; d <= daysInMonth; d++) {
-        const dayStr = String(d).padStart(2, '0');
-        const fullDate = `${monthKey}-${dayStr}`;
-        const isSelected = fullDate === state.mdSelectedDate;
-        const hasPayment = paidDatesSet.has(fullDate);
+      emptyMsg.classList.add('hidden');
+      wrap.classList.remove('hidden');
+      tbody.innerHTML = state.addedAssets.map(a => `
+        <tr class="border-b border-[var(--border-line)] last:border-b-0">
+          <td class="py-2.5 px-3.5 font-medium text-[var(--text-primary)]">${escapeHtml(a.name)}</td>
+          <td class="py-2.5 px-3.5 text-right tabular-nums text-[var(--text-primary)]">${formatTk(a.amount)}</td>
+          <td class="py-2.5 px-3.5 text-right">
+            <button type="button" onclick="removeAddedAsset('${escapeHtml(a.id)}')"
+                    class="cb-btn h-7 px-2.5 text-xs cursor-pointer">
+              Remove
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
 
-        const cellClass = isSelected
-          ? 'cb-btn-solid font-bold'
-          : 'cb-btn font-medium';
+    // Investment Profit / Dividend Tracker
+    function handleAddProfitLog(event) {
+      event.preventDefault();
+      const sourceEl = document.getElementById('profitSourceTypeInput');
+      const amtEl = document.getElementById('profitAmountInput');
+      const noteEl = document.getElementById('profitNoteInput');
 
-        const dotHtml = hasPayment
-          ? `<span class="block w-1.5 h-1.5 rounded-full mx-auto mt-0.5" style="background:${isSelected ? 'var(--accent-text)' : 'var(--accent-solid)'}"></span>`
-          : `<span class="block h-1.5 mt-0.5"></span>`;
+      const source = sourceEl.value || 'Other Profit';
+      const amount = parseFloat(amtEl.value);
+      if (!amount || amount <= 0) return;
 
-        cellsHtml += `
-          <button type="button" onclick="selectMdDate('${fullDate}')"
-                  class="${cellClass} h-9 flex flex-col items-center justify-center rounded-lg cursor-pointer tabular-nums p-0">
-            <span class="leading-none">${d}</span>
-            ${dotHtml}
-          </button>
+      const note = (noteEl.value || '').trim() || source;
+      const now = new Date();
+      const isoDate = getLocalIsoDate(now);
+      const txId = `tx-prof-${Date.now()}`;
+
+      state.baseCapital = (Number(state.baseCapital) || 0) + amount;
+      state.cashTransactions.unshift({
+        id: txId,
+        isoDate,
+        date: `${isoDate} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+        type: 'in',
+        amount,
+        note: `${source}: ${note}`
+      });
+
+      state.profitLogs.unshift({
+        id: `prof-${Date.now()}`,
+        txId,
+        date: isoDate,
+        source,
+        note,
+        amount
+      });
+
+      amtEl.value = '';
+      noteEl.value = '';
+      saveAppState();
+      renderAll();
+      setStatus(`Recorded ${source} profit of +${formatTk(amount)}.`);
+    }
+
+    function removeProfitLog(id) {
+      const idx = state.profitLogs.findIndex(p => p.id === id);
+      if (idx === -1) return;
+      const entry = state.profitLogs[idx];
+
+      if (entry.txId) {
+        const txIdx = state.cashTransactions.findIndex(t => t.id === entry.txId);
+        if (txIdx !== -1) {
+          state.baseCapital = Math.max(0, (Number(state.baseCapital) || 0) - (Number(entry.amount) || 0));
+          state.cashTransactions.splice(txIdx, 1);
+        }
+      }
+
+      state.profitLogs.splice(idx, 1);
+      saveAppState();
+      renderAll();
+      setStatus('Profit record removed.');
+    }
+
+    function renderProfitLogs() {
+      const totals = getTotals();
+      const principalEl = document.getElementById('overviewPrincipalText');
+      const recordedEl = document.getElementById('overviewRecordedProfitText');
+      const netProfitEl = document.getElementById('overviewTotalNetProfitText');
+      const emptyMsg = document.getElementById('emptyProfitLogsMsg');
+      const wrap = document.getElementById('profitLogsTableWrap');
+      const tbody = document.getElementById('profitLogsTableBody');
+
+      if (principalEl) principalEl.textContent = formatTk(totals.principalCapital);
+      if (recordedEl) recordedEl.textContent = `+${formatTk(totals.recordedProfitTotal)}`;
+      if (netProfitEl) {
+        const sign = totals.totalNetProfit >= 0 ? '+' : '-';
+        netProfitEl.textContent = `${sign}${formatTk(Math.abs(totals.totalNetProfit))}`;
+        netProfitEl.style.color = totals.totalNetProfit >= 0 ? 'var(--profit-color)' : 'var(--loss-color)';
+      }
+
+      if (!emptyMsg || !wrap || !tbody) return;
+      if (state.profitLogs.length === 0) {
+        emptyMsg.classList.remove('hidden');
+        wrap.classList.add('hidden');
+        tbody.innerHTML = '';
+        return;
+      }
+
+      emptyMsg.classList.add('hidden');
+      wrap.classList.remove('hidden');
+      tbody.innerHTML = state.profitLogs.map(p => `
+        <tr class="border-b border-[var(--border-line)] last:border-b-0">
+          <td class="py-2.5 px-3.5 text-xs text-[var(--text-secondary)]">${escapeHtml(p.date)}</td>
+          <td class="py-2.5 px-3.5 font-semibold text-[var(--text-primary)]">${escapeHtml(p.source)}</td>
+          <td class="py-2.5 px-3.5 text-[var(--text-secondary)]">${escapeHtml(p.note)}</td>
+          <td class="py-2.5 px-3.5 text-right tabular-nums text-[var(--profit-color)]">+${formatTk(p.amount)}</td>
+          <td class="py-2.5 px-3.5 text-right">
+            <button type="button" onclick="removeProfitLog('${escapeHtml(p.id)}')"
+                    class="cb-btn h-7 px-2.5 text-xs cursor-pointer">
+              Remove
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Prize Bonds & Auto-Scan Draw Checker
+    function normalizeDigits(str) {
+      const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+      return String(str).replace(/[০-৯]/g, d => String(bn.indexOf(d)));
+    }
+
+    function extractDrawNumbers() {
+      const input = document.getElementById('bondDrawSearchInput');
+      if (!input || !input.value.trim()) return new Set();
+      const normalized = normalizeDigits(input.value);
+      const matches = normalized.match(/\b\d{7}\b/g) || [];
+      return new Set(matches);
+    }
+
+    function handleAddPrizeBond(event) {
+      event.preventDefault();
+      const seriesEl = document.getElementById('newBondSeriesInput');
+      const numEl = document.getElementById('newBondNumberInput');
+
+      const series = (seriesEl.value || '').trim().toUpperCase();
+      const number = normalizeDigits((numEl.value || '').trim());
+      if (!series || !/^\d{7}$/.test(number)) {
+        setStatus('Please enter a valid series and 7-digit bond number.');
+        return;
+      }
+
+      state.prizeBonds.push({
+        id: `pb-${Date.now()}`,
+        series,
+        number
+      });
+
+      seriesEl.value = '';
+      numEl.value = '';
+      saveAppState();
+      renderAll();
+      setStatus(`Added Prize Bond ${series}-${number} (৳100).`);
+    }
+
+    function removePrizeBond(id) {
+      state.prizeBonds = state.prizeBonds.filter(b => b.id !== id);
+      saveAppState();
+      renderAll();
+      setStatus('Prize bond removed.');
+    }
+
+    function clearBondDrawSearch() {
+      const input = document.getElementById('bondDrawSearchInput');
+      if (input) input.value = '';
+      renderPrizeBondsPage();
+    }
+
+    function checkPrizeBondDraw() {
+      renderPrizeBondsPage();
+    }
+
+    function renderPrizeBondsPage() {
+      const qtyEl = document.getElementById('prizeBondQuantityText');
+      const invEl = document.getElementById('prizeBondNetInvestmentText');
+      const tbody = document.getElementById('prizeBondsTableBody');
+      const resBox = document.getElementById('bondDrawResultBox');
+
+      const count = state.prizeBonds.length;
+      if (qtyEl) qtyEl.textContent = `${count} ${count === 1 ? 'Piece' : 'Pieces'}`;
+      if (invEl) invEl.textContent = formatTk(count * 100);
+
+      const scannedSet = extractDrawNumbers();
+      const hasSearch = scannedSet.size > 0;
+      const winners = state.prizeBonds.filter(b => scannedSet.has(b.number));
+
+      if (resBox) {
+        if (!hasSearch) {
+          resBox.innerHTML = 'Paste full draw result text or type 7-digit winning number(s) above to match with your saved Prize Bonds.';
+        } else if (winners.length > 0) {
+          const tags = winners.map(w => `<strong>${escapeHtml(w.series)}-${escapeHtml(w.number)}</strong>`).join(', ');
+          resBox.innerHTML = `<span class="font-bold text-[var(--profit-color)]">★ WINNER MATCH FOUND (${winners.length})</span> out of ${scannedSet.size} scanned numbers: ${tags}`;
+        } else {
+          resBox.innerHTML = `Scanned <strong class="text-[var(--text-primary)]">${scannedSet.size}</strong> unique 7-digit numbers — no match found among your ${count} saved bond(s).`;
+        }
+      }
+
+      if (!tbody) return;
+      if (count === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-4 px-3.5 text-center text-xs italic text-[var(--text-secondary)]">No prize bonds saved yet. Add one above.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = state.prizeBonds.map((b, idx) => {
+        const isWinner = hasSearch && scannedSet.has(b.number);
+        return `
+          <tr class="border-b border-[var(--border-line)] last:border-b-0 ${isWinner ? 'bg-white/10' : ''}">
+            <td class="py-2.5 px-3.5 text-xs text-[var(--text-secondary)]">${idx + 1}</td>
+            <td class="py-2.5 px-3.5 font-semibold text-[var(--text-primary)]">${escapeHtml(b.series)}</td>
+            <td class="py-2.5 px-3.5 font-bold tabular-nums tracking-wider text-[var(--text-primary)]">${escapeHtml(b.number)}</td>
+            <td class="py-2.5 px-3.5 text-right tabular-nums text-[var(--text-primary)]">৳100</td>
+            <td class="py-2.5 px-3.5 text-center text-xs font-semibold ${isWinner ? 'text-[var(--profit-color)]' : 'text-[var(--text-secondary)]'}">
+              ${isWinner ? '★ WINNER MATCH' : (hasSearch ? 'Not Matched' : 'Waiting Draw')}
+            </td>
+            <td class="py-2.5 px-3.5 text-right">
+              <button type="button" onclick="removePrizeBond('${escapeHtml(b.id)}')"
+                      class="cb-btn h-7 px-2.5 text-xs cursor-pointer">
+                Remove
+              </button>
+            </td>
+          </tr>
         `;
-      }
-
-      gridEl.innerHTML = cellsHtml;
-
-      if (listEl) {
-        const paidOnDate = state.mdMembers.filter(
-          m => m.payments && m.payments[monthKey] === state.mdSelectedDate
-        );
-        if (paidOnDate.length === 0) {
-          listEl.innerHTML = `<span class="italic">No payments recorded on ${state.mdSelectedDate}.</span>`;
-        } else {
-          listEl.innerHTML = paidOnDate.map(m => `
-            <div class="flex items-center justify-between py-1 border-b border-[var(--border-line)] last:border-b-0 text-[var(--text-primary)]">
-              <span>${escapeHtml(m.name)}</span>
-              <span class="tabular-nums font-semibold">${formatTk(m.amount)}</span>
-            </div>
-          `).join('');
-        }
-      }
+      }).join('');
     }
 
-    function selectMenuItem(itemName) {
-      toggleDashboardMenu(false);
-      if (itemName === 'Bonds') {
-        switchPageView('bonds');
+    // Stocks Portfolio
+    function handleAddStock(event) {
+      event.preventDefault();
+      const nameEl = document.getElementById('stockNameInput');
+      const qtyEl = document.getElementById('stockQtyInput');
+      const buyEl = document.getElementById('stockBuyPriceInput');
+      const curEl = document.getElementById('stockCurrentPriceInput');
+
+      const name = (nameEl.value || '').trim().toUpperCase();
+      const qty = parseFloat(qtyEl.value);
+      const buyPrice = parseFloat(buyEl.value);
+      const currentPrice = parseFloat(curEl.value);
+
+      if (!name || !qty || qty <= 0 || !buyPrice || buyPrice <= 0 || !currentPrice || currentPrice <= 0) return;
+
+      state.stocks.push({
+        id: `st-${Date.now()}`,
+        name,
+        qty,
+        buyPrice,
+        currentPrice
+      });
+
+      nameEl.value = '';
+      qtyEl.value = '';
+      buyEl.value = '';
+      curEl.value = '';
+      saveAppState();
+      renderAll();
+      setStatus(`Added stock ${name} (${qty} shares).`);
+    }
+
+    function updateStockCurrentPrice(id, val) {
+      const stock = state.stocks.find(s => s.id === id);
+      const price = parseFloat(val);
+      if (!stock || isNaN(price) || price < 0) return;
+      stock.currentPrice = price;
+      saveAppState();
+      renderAll();
+    }
+
+    function removeStock(id) {
+      state.stocks = state.stocks.filter(s => s.id !== id);
+      saveAppState();
+      renderAll();
+      setStatus('Stock removed.');
+    }
+
+    function renderStocksPage() {
+      const totals = getTotals();
+      const invEl = document.getElementById('stocksInvestedText');
+      const curEl = document.getElementById('stocksCurrentValueText');
+      const pnlEl = document.getElementById('stocksTotalPnlText');
+      const tbody = document.getElementById('stocksTableBody');
+
+      if (invEl) invEl.textContent = formatTk(totals.stocksInvestedTotal);
+      if (curEl) curEl.textContent = formatTk(totals.stocksCurrentTotal);
+      if (pnlEl) {
+        const pct = totals.stocksInvestedTotal > 0
+          ? ((totals.stocksPnl / totals.stocksInvestedTotal) * 100).toFixed(1)
+          : '0.0';
+        const sign = totals.stocksPnl >= 0 ? '+' : '-';
+        pnlEl.textContent = `${sign}${formatTk(Math.abs(totals.stocksPnl))} (${sign}${Math.abs(Number(pct))}%)`;
+        pnlEl.style.color = totals.stocksPnl >= 0 ? 'var(--profit-color)' : 'var(--loss-color)';
+      }
+
+      if (!tbody) return;
+      if (state.stocks.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-4 px-3.5 text-center text-xs italic text-[var(--text-secondary)]">No stocks added yet.</td></tr>`;
         return;
       }
-      if (itemName === 'Stocks') {
-        switchPageView('stocks');
+
+      tbody.innerHTML = state.stocks.map(s => {
+        const cost = s.qty * s.buyPrice;
+        const val = s.qty * s.currentPrice;
+        const pnl = val - cost;
+        const pct = cost > 0 ? ((pnl / cost) * 100).toFixed(1) : '0.0';
+        const sign = pnl >= 0 ? '+' : '-';
+        return `
+          <tr class="border-b border-[var(--border-line)] last:border-b-0">
+            <td class="py-2.5 px-3.5 font-bold text-[var(--text-primary)]">${escapeHtml(s.name)}</td>
+            <td class="py-2.5 px-3.5 text-right tabular-nums">${s.qty}</td>
+            <td class="py-2.5 px-3.5 text-right tabular-nums">${formatTk(s.buyPrice)}</td>
+            <td class="py-2.5 px-3.5 text-right">
+              <input type="number" min="0" step="any" value="${s.currentPrice}"
+                     onchange="updateStockCurrentPrice('${escapeHtml(s.id)}', this.value)"
+                     class="cb-input w-24 h-8 px-2 text-right text-xs tabular-nums" />
+            </td>
+            <td class="py-2.5 px-3.5 text-right tabular-nums text-[var(--text-primary)]">${formatTk(val)}</td>
+            <td class="py-2.5 px-3.5 text-right tabular-nums ${pnl >= 0 ? 'text-[var(--profit-color)]' : 'text-[var(--loss-color)]'}">
+              ${sign}${formatTk(Math.abs(pnl))} (${sign}${Math.abs(Number(pct))}%)
+            </td>
+            <td class="py-2.5 px-3.5 text-right">
+              <button type="button" onclick="removeStock('${escapeHtml(s.id)}')"
+                      class="cb-btn h-7 px-2.5 text-xs cursor-pointer">
+                Remove
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Email Inbox
+    function saveGasUrl() {
+      const input = document.getElementById('gasUrlInput');
+      if (!input) return;
+      state.gasWebAppUrl = input.value.trim();
+      saveAppState();
+      setStatus('Google Apps Script URL saved.');
+    }
+
+    function toggleGasGuide() {
+      const guide = document.getElementById('gasSetupGuide');
+      if (guide) guide.classList.toggle('hidden');
+    }
+
+    function copyGasCode() {
+      const area = document.getElementById('gasScriptTemplate');
+      if (!area) return;
+      area.select();
+      document.execCommand('copy');
+      setStatus('Apps Script code copied to clipboard.');
+    }
+
+    async function fetchEmailsFromApi() {
+      const input = document.getElementById('gasUrlInput');
+      const statusEl = document.getElementById('emailSyncStatus');
+      const url = (input ? input.value.trim() : state.gasWebAppUrl);
+      if (!url) {
+        setStatus('Please paste your Google Apps Script Web App URL first.');
         return;
       }
-      if (itemName === 'Email Inbox') {
-        switchPageView('email');
-        return;
+      state.gasWebAppUrl = url;
+      saveAppState();
+      if (statusEl) statusEl.textContent = 'Syncing emails from Gmail endpoint...';
+
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          state.emails = data;
+          state.selectedEmailId = data[0].id;
+          renderEmailPage();
+          if (statusEl) statusEl.textContent = `Synced ${data.length} email(s) from Gmail.`;
+          setStatus('Gmail inbox synced.');
+        } else {
+          if (statusEl) statusEl.textContent = 'Connected, but no recent emails returned.';
+        }
+      } catch (err) {
+        if (statusEl) statusEl.textContent = 'Failed to fetch from URL. Check deployment permissions (Anyone).';
+        setStatus('Email sync failed.');
       }
-      switchPageView('overview');
-      setStatus(`Selected ${itemName}.`);
     }
 
     function setEmailFilter(filter) {
@@ -1531,15 +2423,15 @@
           ? 'ef-btn cb-btn-solid h-7 px-3 text-xs font-semibold cursor-pointer'
           : 'ef-btn cb-btn h-7 px-3 text-xs font-medium cursor-pointer';
       });
-      renderEmails();
+      renderEmailPage();
     }
 
     function selectEmail(id) {
       state.selectedEmailId = id;
-      renderEmails();
+      renderEmailPage();
     }
 
-    function renderEmails() {
+    function renderEmailPage() {
       const listEl = document.getElementById('emailListContainer');
       const readerEl = document.getElementById('emailReaderContent');
       if (!listEl || !readerEl) return;
@@ -1549,7 +2441,7 @@
         : state.emails.filter(e => e.category === state.emailFilter);
 
       if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="p-4 text-xs italic text-[var(--text-secondary)] text-center">No emails in this category.</div>`;
+        listEl.innerHTML = `<div class="p-4 text-xs italic text-[var(--text-secondary)]">No emails in ${escapeHtml(state.emailFilter)}.</div>`;
         readerEl.innerHTML = `<p class="text-xs italic text-[var(--text-secondary)]">No email selected.</p>`;
         return;
       }
@@ -1559,16 +2451,15 @@
       }
 
       listEl.innerHTML = filtered.map(e => {
-        const isActive = e.id === state.selectedEmailId;
-        const bgClass = isActive ? 'bg-[var(--bg-hover)]' : 'bg-transparent hover:bg-[var(--bg-hover)]';
+        const active = e.id === state.selectedEmailId;
         return `
-          <button type="button" onclick="selectEmail(${e.id})"
-                  class="w-full text-left p-3.5 border-0 cursor-pointer transition-colors ${bgClass}">
-            <div class="flex items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)] mb-1">
-              <span class="uppercase tracking-wider">${escapeHtml(e.category)}</span>
-              <span class="tabular-nums">${escapeHtml(e.date)}</span>
+          <button type="button" onclick="selectEmail('${escapeHtml(e.id)}')"
+                  class="w-full text-left p-3.5 bg-transparent border-0 cursor-pointer block transition-colors ${active ? 'bg-white/10' : 'hover:bg-white/5'}">
+            <div class="flex items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
+              <span class="font-semibold uppercase">${escapeHtml(e.category)}</span>
+              <span>${escapeHtml(e.date)}</span>
             </div>
-            <div class="text-sm font-semibold text-[var(--text-primary)] truncate">${escapeHtml(e.subject)}</div>
+            <div class="text-xs sm:text-sm font-bold text-[var(--text-primary)] mt-1 truncate">${escapeHtml(e.subject)}</div>
             <div class="text-xs text-[var(--text-secondary)] truncate mt-0.5">${escapeHtml(e.sender)}</div>
           </button>
         `;
@@ -1577,342 +2468,316 @@
       const activeEmail = filtered.find(e => e.id === state.selectedEmailId) || filtered[0];
       readerEl.innerHTML = `
         <div class="pb-3 border-b border-[var(--border-line)]">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
-            <span class="text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">${escapeHtml(activeEmail.category)}</span>
-            <span class="text-xs tabular-nums text-[var(--text-secondary)]">${escapeHtml(activeEmail.date)}</span>
+          <span class="inline-block text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-white/10 text-[var(--text-primary)] font-semibold">
+            ${escapeHtml(activeEmail.category)}
+          </span>
+          <h3 class="text-base sm:text-lg font-bold text-[var(--text-primary)] m-0 mt-2">${escapeHtml(activeEmail.subject)}</h3>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)] mt-1">
+            <span>From: <strong class="text-[var(--text-primary)]">${escapeHtml(activeEmail.sender)}</strong></span>
+            <span>${escapeHtml(activeEmail.date)}</span>
           </div>
-          <h3 class="text-lg font-bold text-[var(--text-primary)] m-0">${escapeHtml(activeEmail.subject)}</h3>
-          <p class="text-xs text-[var(--text-secondary)] m-0 mt-1">From: ${escapeHtml(activeEmail.sender)}</p>
         </div>
-        <div class="text-sm text-[var(--text-primary)] leading-relaxed whitespace-pre-line pt-1">
+        <div class="text-xs sm:text-sm text-[var(--text-primary)] whitespace-pre-line leading-relaxed pt-2">
           ${escapeHtml(activeEmail.body)}
         </div>
       `;
     }
 
-    async function fetchEmailsFromApi() {
-      const urlInput = document.getElementById('gasUrlInput');
-      const syncStatus = document.getElementById('emailSyncStatus');
-      const url = urlInput ? urlInput.value.trim() : '';
+    // MD Member Payments & Interactive Monthly Calendar
+    function handleAddMdMember(event) {
+      event.preventDefault();
+      const nameEl = document.getElementById('mdMemberNameInput');
+      const amtEl = document.getElementById('mdMemberAmountInput');
+      const name = (nameEl.value || '').trim();
+      const amount = parseFloat(amtEl.value);
+      if (!name || !amount || amount <= 0) return;
 
-      if (!url) {
-        if (syncStatus) syncStatus.textContent = 'Please paste your Google Apps Script Web App URL first.';
-        return;
-      }
+      state.mdMembers.push({
+        id: `md-${Date.now()}`,
+        name,
+        amount,
+        payments: {}
+      });
 
-      saveGasUrl();
-      if (syncStatus) syncStatus.textContent = 'Syncing emails from Gmail bridge...';
+      nameEl.value = '';
+      amtEl.value = '';
+      saveAppState();
+      renderMdPage();
+      setStatus(`Added MD member "${name}" (${formatTk(amount)}/mo).`);
+    }
 
-      try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error('Network response was not ok');
-        const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          state.emails = data.map((item, idx) => ({
-            id: item.id || Date.now() + idx,
-            category: item.category || 'Alerts',
-            sender: item.sender || 'Unknown',
-            subject: item.subject || '(No Subject)',
-            date: item.date || '',
-            body: item.body || ''
-          }));
-          state.selectedEmailId = state.emails[0].id;
-          renderEmails();
-          if (syncStatus) syncStatus.textContent = `Synced ${state.emails.length} emails successfully.`;
-          setStatus(`Email Inbox synced (${state.emails.length} messages).`);
-        } else {
-          if (syncStatus) syncStatus.textContent = 'Connected, but no matching emails found.';
+    function removeMdMember(id) {
+      state.mdMembers = state.mdMembers.filter(m => m.id !== id);
+      saveAppState();
+      renderMdPage();
+      setStatus('MD member removed.');
+    }
+
+    function toggleMdMemberPayment(memberId) {
+      const member = state.mdMembers.find(m => m.id === memberId);
+      if (!member) return;
+      if (!member.payments) member.payments = {};
+
+      const monthKey = getMonthKey(state.mdYear, state.mdMonth);
+      const monthNames = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+      ];
+      const monthLabel = `${monthNames[state.mdMonth]} ${state.mdYear}`;
+      const existing = member.payments[monthKey];
+      const amount = Number(member.amount) || 0;
+
+      if (existing && existing.paid) {
+        // Unmark Paid -> Deduct from Cash Reserve & remove linked transaction
+        if (existing.txId) {
+          const txIdx = state.cashTransactions.findIndex(t => t.id === existing.txId);
+          if (txIdx !== -1) state.cashTransactions.splice(txIdx, 1);
         }
-      } catch (err) {
-        if (syncStatus) syncStatus.textContent = 'Sync failed. Check URL permissions (Anyone with link).';
-      }
-    }
+        state.baseCapital = Math.max(0, (Number(state.baseCapital) || 0) - amount);
+        delete member.payments[monthKey];
+        setStatus(`Marked ${member.name} Unpaid for ${monthLabel} (-${formatTk(amount)} from Cash).`);
+      } else {
+        // Mark Paid -> Auto credit Cash Reserve & log Transaction History
+        const now = new Date();
+        const txId = `tx-md-${Date.now()}`;
+        const payDate = state.mdSelectedDate || getLocalIsoDate(now);
 
-    function saveGasUrl() {
-      const urlInput = document.getElementById('gasUrlInput');
-      if (!urlInput) return;
-      try {
-        localStorage.setItem('chut_bank_gas_url', urlInput.value.trim());
-      } catch (e) {}
-    }
+        state.baseCapital = (Number(state.baseCapital) || 0) + amount;
+        state.cashTransactions.unshift({
+          id: txId,
+          isoDate: payDate,
+          date: `${payDate} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`,
+          type: 'in',
+          amount,
+          note: `MD Payment: ${member.name} (${monthLabel})`
+        });
 
-    function loadGasUrl() {
-      const urlInput = document.getElementById('gasUrlInput');
-      if (!urlInput) return;
-      try {
-        const saved = localStorage.getItem('chut_bank_gas_url');
-        if (saved) urlInput.value = saved;
-      } catch (e) {}
-    }
-
-    function toggleGasGuide() {
-      const guide = document.getElementById('gasSetupGuide');
-      if (guide) guide.classList.toggle('hidden');
-    }
-
-    function copyGasCode() {
-      const textarea = document.getElementById('gasScriptTemplate');
-      const syncStatus = document.getElementById('emailSyncStatus');
-      if (!textarea) return;
-      textarea.select();
-      textarea.setSelectionRange(0, 99999);
-      try {
-        document.execCommand('copy');
-        if (syncStatus) syncStatus.textContent = 'Google Apps Script code copied to clipboard.';
-      } catch (e) {
-        if (syncStatus) syncStatus.textContent = 'Select the code box and copy manually (Ctrl+C).';
-      }
-    }
-
-    function handleAddStock(event) {
-      event.preventDefault();
-      const nameInput = document.getElementById('stockNameInput');
-      const qtyInput = document.getElementById('stockQtyInput');
-      const buyInput = document.getElementById('stockBuyPriceInput');
-      const currInput = document.getElementById('stockCurrentPriceInput');
-      if (!nameInput || !qtyInput || !buyInput || !currInput) return;
-
-      const name = nameInput.value.trim().toUpperCase();
-      const qty = parseFloat(qtyInput.value);
-      const buyPrice = parseFloat(buyInput.value);
-      const currentPrice = parseFloat(currInput.value);
-
-      if (!name || isNaN(qty) || qty <= 0 || isNaN(buyPrice) || buyPrice <= 0 || isNaN(currentPrice) || currentPrice <= 0) {
-        return;
+        member.payments[monthKey] = {
+          paid: true,
+          date: payDate,
+          txId
+        };
+        setStatus(`Marked ${member.name} Paid for ${monthLabel} (+${formatTk(amount)} added to Cash).`);
       }
 
-      state.stocks.push({
-        id: Date.now() + Math.random(),
-        name,
-        qty,
-        buyPrice,
-        currentPrice
-      });
-
-      nameInput.value = '';
-      qtyInput.value = '';
-      buyInput.value = '';
-      currInput.value = '';
-
-      renderStocksTable();
-      syncHeaderAndSummary();
-      renderAllocationChart();
-      setStatus(`Added stock "${name}" (${qty} shares).`);
+      saveAppState();
+      renderAll();
     }
 
-    function updateStockCurrentPrice(id, newPriceRaw) {
-      const price = parseFloat(newPriceRaw);
-      if (isNaN(price) || price < 0) return;
-
-      const target = state.stocks.find(s => s.id === id);
-      if (!target) return;
-
-      target.currentPrice = price;
-      renderStocksTable();
-      syncHeaderAndSummary();
-      renderAllocationChart();
-      setStatus(`Updated ${target.name} current price to ${formatTk(price)}.`);
-    }
-
-    function removeStock(id) {
-      const target = state.stocks.find(s => s.id === id);
-      state.stocks = state.stocks.filter(s => s.id !== id);
-
-      renderStocksTable();
-      syncHeaderAndSummary();
-      renderAllocationChart();
-      if (target) {
-        setStatus(`Removed stock "${target.name}".`);
+    function changeMdMonth(delta) {
+      let nextMonth = state.mdMonth + delta;
+      let nextYear = state.mdYear;
+      if (nextMonth < 0) {
+        nextMonth = 11;
+        nextYear -= 1;
+      } else if (nextMonth > 11) {
+        nextMonth = 0;
+        nextYear += 1;
       }
+      state.mdMonth = nextMonth;
+      state.mdYear = nextYear;
+      state.mdSelectedDate = `${nextYear}-${String(nextMonth + 1).padStart(2, '0')}-01`;
+      renderMdPage();
     }
 
-    function renderStocksTable() {
-      const tbody = document.getElementById('stocksTableBody');
-      if (!tbody) return;
-
-      if (state.stocks.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="7" class="py-4 px-3.5 text-center italic text-xs text-[var(--text-secondary)]">
-              No stocks added yet. Add a stock above to track Buy Price, Current Price, and Profit / Loss.
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      tbody.innerHTML = state.stocks.map(s => {
-        const invested = s.qty * s.buyPrice;
-        const currentValue = s.qty * s.currentPrice;
-        const pnl = currentValue - invested;
-        const pnlPct = invested > 0 ? ((pnl / invested) * 100) : 0;
-        const sign = pnl >= 0 ? '+' : '-';
-        const pctSign = pnlPct >= 0 ? '+' : '';
-        const pnlColor = pnl >= 0 ? 'var(--profit-color)' : 'var(--loss-color)';
-
-        return `
-          <tr class="border-b border-[var(--border-line)] last:border-b-0">
-            <td class="py-2.5 px-3.5 font-semibold text-[var(--text-primary)]">${escapeHtml(s.name)}</td>
-            <td class="py-2.5 px-3.5 text-right tabular-nums text-[var(--text-primary)]">${s.qty}</td>
-            <td class="py-2.5 px-3.5 text-right tabular-nums text-[var(--text-secondary)]">${formatTk(s.buyPrice)}</td>
-            <td class="py-2.5 px-3.5 text-right">
-              <input type="number" min="0" step="any" value="${s.currentPrice}"
-                     aria-label="Current price for ${escapeHtml(s.name)}"
-                     onchange="updateStockCurrentPrice(${s.id}, this.value)"
-                     class="cb-input w-24 h-8 px-2 text-right text-xs tabular-nums" />
-            </td>
-            <td class="py-2.5 px-3.5 text-right tabular-nums font-medium text-[var(--text-primary)]">${formatTk(currentValue)}</td>
-            <td class="py-2.5 px-3.5 text-right tabular-nums font-semibold" style="color:${pnlColor}">
-              ${sign}${formatTk(Math.abs(pnl))} (${pctSign}${pnlPct.toFixed(1)}%)
-            </td>
-            <td class="py-2.5 px-3.5 text-right">
-              <button type="button" onclick="removeStock(${s.id})"
-                      class="cb-btn h-7 px-2.5 text-xs cursor-pointer">
-                Remove
-              </button>
-            </td>
-          </tr>
-        `;
-      }).join('');
+    function selectMdDate(isoDate) {
+      state.mdSelectedDate = isoDate;
+      renderMdPage();
     }
 
-    function setTimeframe(tf) {
-      if (!CASHFLOW_DATA[tf]) return;
-      state.timeframe = tf;
+    function renderMdPage() {
+      const monthNames = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+      ];
+      const monthKey = getMonthKey(state.mdYear, state.mdMonth);
 
-      document.querySelectorAll('.tf-btn').forEach(btn => {
-        const active = btn.getAttribute('data-tf') === tf;
-        btn.className = active
-          ? 'tf-btn cb-btn-solid h-7 px-2.5 text-xs font-semibold cursor-pointer'
-          : 'tf-btn cb-btn h-7 px-2.5 text-xs font-medium cursor-pointer';
-      });
+      const titleEl = document.getElementById('mdCalendarMonthTitle');
+      const selDateEl = document.getElementById('mdSelectedDateLabel');
+      if (titleEl) titleEl.textContent = `${monthNames[state.mdMonth]} ${state.mdYear}`;
+      if (selDateEl) selDateEl.textContent = `Active Date: ${state.mdSelectedDate}`;
 
-      renderCashflowChart();
-    }
+      let collected = 0;
+      let pending = 0;
+      let paidCount = 0;
 
-    function handleAddAsset(event) {
-      event.preventDefault();
-      const nameInput = document.getElementById('assetNameInput');
-      const amountInput = document.getElementById('assetAmountInput');
-      if (!nameInput || !amountInput) return;
-
-      const name = nameInput.value.trim();
-      const amount = parseFloat(amountInput.value);
-      if (!name || isNaN(amount) || amount <= 0) return;
-
-      state.addedAssets.push({
-        id: Date.now() + Math.random(),
-        name,
-        amount
-      });
-
-      nameInput.value = '';
-      amountInput.value = '';
-
-      renderAddedAssetsList();
-      syncHeaderAndSummary();
-      renderAllocationChart();
-      setStatus(`Added "${name}" (${formatTk(amount)}) to Overview.`);
-    }
-
-    function removeAddedAsset(id) {
-      const target = state.addedAssets.find(item => item.id === id);
-      state.addedAssets = state.addedAssets.filter(item => item.id !== id);
-
-      renderAddedAssetsList();
-      syncHeaderAndSummary();
-      renderAllocationChart();
-      if (target) {
-        setStatus(`Removed "${target.name}".`);
-      }
-    }
-
-    function renderAddedAssetsList() {
-      const emptyEl = document.getElementById('emptyAssetsMsg');
-      const wrapEl = document.getElementById('addedAssetsTableWrap');
-      const tbodyEl = document.getElementById('addedAssetsBody');
-      if (!emptyEl || !wrapEl || !tbodyEl) return;
-
-      if (state.addedAssets.length === 0) {
-        emptyEl.classList.remove('hidden');
-        wrapEl.classList.add('hidden');
-        tbodyEl.innerHTML = '';
-        return;
+      const tbody = document.getElementById('mdMembersTableBody');
+      if (tbody) {
+        if (state.mdMembers.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" class="py-4 px-3.5 text-center text-xs italic text-[var(--text-secondary)]">No members added yet.</td></tr>`;
+        } else {
+          tbody.innerHTML = state.mdMembers.map(m => {
+            const pay = m.payments && m.payments[monthKey];
+            const isPaid = Boolean(pay && pay.paid);
+            if (isPaid) {
+              collected += Number(m.amount) || 0;
+              paidCount += 1;
+            } else {
+              pending += Number(m.amount) || 0;
+            }
+            return `
+              <tr class="border-b border-[var(--border-line)] last:border-b-0">
+                <td class="py-2.5 px-3.5 font-semibold text-[var(--text-primary)]">${escapeHtml(m.name)}</td>
+                <td class="py-2.5 px-3.5 text-right tabular-nums">${formatTk(m.amount)}</td>
+                <td class="py-2.5 px-3.5 text-center">
+                  <button type="button" onclick="toggleMdMemberPayment('${escapeHtml(m.id)}')"
+                          class="${isPaid ? 'cb-btn-solid' : 'cb-btn'} h-7 px-3 text-xs font-semibold cursor-pointer">
+                    ${isPaid ? `Paid (${escapeHtml(pay.date)})` : 'Unpaid'}
+                  </button>
+                </td>
+                <td class="py-2.5 px-3.5 text-right">
+                  <button type="button" onclick="removeMdMember('${escapeHtml(m.id)}')"
+                          class="cb-btn h-7 px-2.5 text-xs cursor-pointer">
+                    Remove
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
       }
 
-      emptyEl.classList.add('hidden');
-      wrapEl.classList.remove('hidden');
-      tbodyEl.innerHTML = state.addedAssets.map(item => `
-        <tr class="border-b border-[var(--border-line)] last:border-b-0">
-          <td class="py-2.5 px-3.5 font-medium text-[var(--text-primary)]">${escapeHtml(item.name)}</td>
-          <td class="py-2.5 px-3.5 text-right tabular-nums text-[var(--text-primary)]">${formatTk(item.amount)}</td>
-          <td class="py-2.5 px-3.5 text-right">
-            <button type="button" onclick="removeAddedAsset(${item.id})"
-                    class="cb-btn h-7 px-2.5 text-xs cursor-pointer">
-              Remove
+      const colEl = document.getElementById('mdCollectedText');
+      const penEl = document.getElementById('mdPendingText');
+      const cntEl = document.getElementById('mdCountText');
+      if (colEl) colEl.textContent = formatTk(collected);
+      if (penEl) penEl.textContent = formatTk(pending);
+      if (cntEl) cntEl.textContent = `${paidCount} / ${state.mdMembers.length} Paid`;
+
+      // Render Calendar Grid
+      const gridEl = document.getElementById('mdCalendarGrid');
+      if (gridEl) {
+        const firstDay = new Date(state.mdYear, state.mdMonth, 1).getDay();
+        const daysInMonth = new Date(state.mdYear, state.mdMonth + 1, 0).getDate();
+
+        const paidDates = new Set();
+        state.mdMembers.forEach(m => {
+          const pay = m.payments && m.payments[monthKey];
+          if (pay && pay.paid && pay.date) paidDates.add(pay.date);
+        });
+
+        let cellsHtml = '';
+        for (let i = 0; i < firstDay; i++) {
+          cellsHtml += `<div class="h-9"></div>`;
+        }
+        for (let d = 1; d <= daysInMonth; d++) {
+          const iso = `${state.mdYear}-${String(state.mdMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const isSelected = iso === state.mdSelectedDate;
+          const hasPay = paidDates.has(iso);
+          cellsHtml += `
+            <button type="button" onclick="selectMdDate('${iso}')"
+                    class="${isSelected ? 'cb-btn-solid font-bold' : 'cb-btn'} h-9 flex flex-col items-center justify-center text-xs tabular-nums cursor-pointer relative">
+              <span>${d}</span>
+              ${hasPay ? `<span class="w-1 h-1 rounded-full ${isSelected ? 'bg-black' : 'bg-[var(--text-primary)]'} mt-0.5"></span>` : ''}
             </button>
-          </td>
-        </tr>
-      `).join('');
+          `;
+        }
+        gridEl.innerHTML = cellsHtml;
+      }
+
+      // Render Selected Date Payments
+      const dateListEl = document.getElementById('mdDatePaymentsList');
+      if (dateListEl) {
+        const matches = state.mdMembers.filter(m => {
+          const pay = m.payments && m.payments[monthKey];
+          return pay && pay.paid && pay.date === state.mdSelectedDate;
+        });
+
+        if (matches.length === 0) {
+          dateListEl.textContent = 'No payments recorded on this date.';
+        } else {
+          dateListEl.innerHTML = matches.map(m =>
+            `<div class="flex items-center justify-between py-1 text-[var(--text-primary)]">
+              <span class="font-medium">${escapeHtml(m.name)}</span>
+              <span class="tabular-nums font-semibold">+${formatTk(m.amount)}</span>
+            </div>`
+          ).join('');
+        }
+      }
     }
 
-    function handleAddPrizeBond(event) {
-      event.preventDefault();
-      const input = document.getElementById('newBondPiecesInput');
-      if (!input) return;
-
-      const qty = parseInt(input.value, 10);
-      if (isNaN(qty) || qty <= 0) return;
-
-      state.prizeBondQty += qty;
-      input.value = '';
-
-      syncHeaderAndSummary();
-      renderAllocationChart();
-      setStatus(`Added ${qty} Prize Bond ${qty === 1 ? 'piece' : 'pieces'} @ ৳100/piece. Total: ${state.prizeBondQty} pieces.`);
+    // Real-Time Cashflow Trend Chart
+    function parseTxDate(tx) {
+      if (tx.isoDate) {
+        const [y, m, d] = tx.isoDate.split('-').map(Number);
+        if (y && m && d) return new Date(y, m - 1, d);
+      }
+      if (tx.date) {
+        const part = String(tx.date).split(' ')[0];
+        const [y, m, d] = part.split('-').map(Number);
+        if (y && m && d) return new Date(y, m - 1, d);
+      }
+      return new Date();
     }
 
-    function escapeHtml(str) {
-      return str
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
+    function buildCashflowSeries(tf) {
+      const now = new Date();
+      const labels = [];
+      const values = [];
 
-    function getCssVar(name) {
-      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      if (tf === '7D' || tf === '1M') {
+        const days = tf === '7D' ? 7 : 30;
+        for (let i = days - 1; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+          const iso = getLocalIsoDate(d);
+          labels.push(`${d.toLocaleString('en-US', { month: 'short' })} ${d.getDate()}`);
+
+          const netDay = state.cashTransactions.reduce((sum, tx) => {
+            const txIso = getLocalIsoDate(parseTxDate(tx));
+            if (txIso !== iso) return sum;
+            const amt = Number(tx.amount) || 0;
+            return sum + (tx.type === 'in' ? amt : -amt);
+          }, 0);
+          values.push(netDay);
+        }
+      } else {
+        const months = tf === '6M' ? 6 : 12;
+        for (let i = months - 1; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+          const y = d.getFullYear();
+          const m = d.getMonth();
+          labels.push(`${d.toLocaleString('en-US', { month: 'short' })} ${String(y).slice(-2)}`);
+
+          const netMonth = state.cashTransactions.reduce((sum, tx) => {
+            const td = parseTxDate(tx);
+            if (td.getFullYear() !== y || td.getMonth() !== m) return sum;
+            const amt = Number(tx.amount) || 0;
+            return sum + (tx.type === 'in' ? amt : -amt);
+          }, 0);
+          values.push(netMonth);
+        }
+      }
+
+      return { labels, values };
     }
 
     function renderCashflowChart() {
       const canvas = document.getElementById('cashflowChart');
       if (!canvas || typeof Chart === 'undefined') return;
 
-      const ctx = canvas.getContext('2d');
-      const series = CASHFLOW_DATA[state.timeframe] || CASHFLOW_DATA['7D'];
+      const { labels, values } = buildCashflowSeries(state.timeframe);
       const lineColor = getCssVar('--chart-line');
       const gridColor = getCssVar('--chart-grid');
-      const textSecondary = getCssVar('--text-secondary');
+      const textColor = getCssVar('--text-secondary');
 
       if (cashflowChartInstance) {
         cashflowChartInstance.destroy();
       }
 
-      cashflowChartInstance = new Chart(ctx, {
+      cashflowChartInstance = new Chart(canvas.getContext('2d'), {
         type: 'line',
         data: {
-          labels: series.labels,
+          labels,
           datasets: [{
-            label: 'Cashflow',
-            data: series.values,
+            label: 'Net Cashflow (৳)',
+            data: values,
             borderColor: lineColor,
-            backgroundColor: gridColor,
+            backgroundColor: 'rgba(209, 213, 219, 0.14)',
             borderWidth: 2,
-            pointRadius: 3,
-            pointHoverRadius: 5,
-            pointBackgroundColor: lineColor,
             fill: true,
-            tension: 0.25
+            tension: 0.35,
+            pointRadius: 3,
+            pointHoverRadius: 5
           }]
         },
         options: {
@@ -1922,20 +2787,21 @@
             legend: { display: false },
             tooltip: {
               callbacks: {
-                label: (context) => ` ${formatTk(context.parsed.y)}`
+                label: (ctx) => `Net Cashflow: ${ctx.parsed.y >= 0 ? '+' : '-'}${formatTk(Math.abs(ctx.parsed.y))}`
               }
             }
           },
           scales: {
             x: {
-              grid: { display: false },
-              ticks: { color: textSecondary }
+              grid: { color: gridColor },
+              ticks: { color: textColor, font: { size: 11 } }
             },
             y: {
               grid: { color: gridColor },
               ticks: {
-                color: textSecondary,
-                callback: (val) => `৳${val}`
+                color: textColor,
+                font: { size: 11 },
+                callback: (v) => `৳${v}`
               }
             }
           }
@@ -1948,8 +2814,17 @@
       const legendEl = document.getElementById('allocationLegend');
       if (!canvas || typeof Chart === 'undefined') return;
 
-      const items = getAllocationItems();
-      const total = items.reduce((sum, i) => sum + i.amount, 0) || 1;
+      const totals = getTotals();
+      const rawSlices = [
+        { label: 'Cash Reserve', value: Math.max(0, Number(state.baseCapital) || 0) },
+        { label: 'Prize Bonds', value: totals.prizeBondsTotal },
+        { label: 'Stocks', value: totals.stocksCurrentTotal },
+        ...state.addedAssets.map(a => ({ label: a.name, value: Math.max(0, Number(a.amount) || 0) }))
+      ];
+
+      const nonZero = rawSlices.filter(s => s.value > 0);
+      const slices = nonZero.length > 0 ? nonZero : [{ label: 'No Capital Yet', value: 1, empty: true }];
+
       const palette = [
         getCssVar('--chart-pie-1'),
         getCssVar('--chart-pie-2'),
@@ -1959,8 +2834,6 @@
         getCssVar('--chart-pie-6')
       ];
 
-      const colors = items.map((_, idx) => palette[idx % palette.length]);
-
       if (allocationChartInstance) {
         allocationChartInstance.destroy();
       }
@@ -1968,10 +2841,10 @@
       allocationChartInstance = new Chart(canvas.getContext('2d'), {
         type: 'doughnut',
         data: {
-          labels: items.map(i => i.label),
+          labels: slices.map(s => s.label),
           datasets: [{
-            data: items.map(i => i.amount),
-            backgroundColor: colors,
+            data: slices.map(s => s.value),
+            backgroundColor: slices.map((_, i) => palette[i % palette.length]),
             borderColor: getCssVar('--bg-surface'),
             borderWidth: 2
           }]
@@ -1979,15 +2852,14 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          cutout: '62%',
+          cutout: '64%',
           plugins: {
             legend: { display: false },
             tooltip: {
               callbacks: {
                 label: (ctx) => {
-                  const val = ctx.parsed || 0;
-                  const pct = ((val / total) * 100).toFixed(1);
-                  return ` ${ctx.label}: ${formatTk(val)} (${pct}%)`;
+                  if (slices[ctx.dataIndex].empty) return '৳0';
+                  return `${ctx.label}: ${formatTk(ctx.parsed)}`;
                 }
               }
             }
@@ -1996,21 +2868,22 @@
       });
 
       if (legendEl) {
-        legendEl.innerHTML = items.map((item, idx) => {
-          const pct = ((item.amount / total) * 100).toFixed(1);
-          const swatch = colors[idx];
-          return `
-            <li class="flex items-center justify-between gap-2">
-              <span class="flex items-center gap-2 text-[var(--text-primary)] truncate">
-                <span class="inline-block w-3 h-3 shrink-0 border border-[var(--border-strong)]" style="background:${swatch}"></span>
-                <span class="truncate">${escapeHtml(item.label)}</span>
-              </span>
-              <span class="tabular-nums text-[var(--text-secondary)] shrink-0">
-                ${formatTk(item.amount)} (${pct}%)
-              </span>
-            </li>
-          `;
-        }).join('');
+        if (nonZero.length === 0) {
+          legendEl.innerHTML = `<li class="text-[var(--text-secondary)] italic">No funds allocated yet.</li>`;
+        } else {
+          legendEl.innerHTML = nonZero.map((s, i) => {
+            const pct = totals.netWorth > 0 ? ((s.value / totals.netWorth) * 100).toFixed(1) : '0.0';
+            return `
+              <li class="flex items-center justify-between gap-2">
+                <span class="flex items-center gap-2 text-[var(--text-primary)]">
+                  <span class="inline-block w-2.5 h-2.5 rounded-full" style="background:${palette[i % palette.length]};"></span>
+                  <span>${escapeHtml(s.label)}</span>
+                </span>
+                <span class="tabular-nums text-[var(--text-secondary)]">${formatTk(s.value)} (${pct}%)</span>
+              </li>
+            `;
+          }).join('');
+        }
       }
     }
 
@@ -2019,29 +2892,331 @@
       renderAllocationChart();
     }
 
-    // Close dropdown on outside click or Escape
+    // Monthly Financial Statement (A4 Print / Save as PDF)
+    function openMonthlyStatementModal() {
+      const overlay = document.getElementById('statementModalOverlay');
+      const monthInput = document.getElementById('statementMonthInput');
+      if (!overlay || !monthInput) return;
+
+      if (!monthInput.value) {
+        const y = TODAY_DATE.getFullYear();
+        const m = String(TODAY_DATE.getMonth() + 1).padStart(2, '0');
+        monthInput.value = `${y}-${m}`;
+      }
+
+      renderMonthlyStatement();
+      overlay.classList.remove('hidden');
+      setStatus('Opened Monthly Financial Statement preview.');
+    }
+
+    function closeMonthlyStatementModal() {
+      const overlay = document.getElementById('statementModalOverlay');
+      if (overlay) overlay.classList.add('hidden');
+    }
+
+    function printMonthlyStatement() {
+      renderMonthlyStatement();
+      window.print();
+    }
+
+    function renderMonthlyStatement() {
+      const monthInput = document.getElementById('statementMonthInput');
+      const previewEl = document.getElementById('statementPreviewPaper');
+      const printEl = document.getElementById('monthlyStatementPrintSheet');
+      if (!monthInput || !previewEl || !printEl) return;
+
+      const selectedMonthKey = monthInput.value || `${TODAY_DATE.getFullYear()}-${String(TODAY_DATE.getMonth() + 1).padStart(2, '0')}`;
+      const [yearStr, monthStr] = selectedMonthKey.split('-');
+      const yearNum = Number(yearStr);
+      const monthIdx = Number(monthStr) - 1;
+      const monthNames = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+      ];
+      const periodLabel = `${monthNames[monthIdx] || monthStr} ${yearStr}`;
+
+      const totals = getTotals();
+
+      // Filter transactions belonging to selected month
+      const monthTxs = state.cashTransactions.filter(tx => {
+        const d = parseTxDate(tx);
+        return d.getFullYear() === yearNum && d.getMonth() === monthIdx;
+      });
+
+      const monthCashIn = monthTxs
+        .filter(t => t.type === 'in')
+        .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+      const monthCashOut = monthTxs
+        .filter(t => t.type === 'out')
+        .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+      // MD Contributions in selected month
+      let mdMonthCollected = 0;
+      let mdMonthPending = 0;
+      const mdRowsHtml = state.mdMembers.length === 0
+        ? `<tr><td colspan="4" style="padding:8px;border:1px solid #d1d5db;color:#6b7280;font-style:italic;">No MD members registered.</td></tr>`
+        : state.mdMembers.map((m, idx) => {
+            const pay = m.payments && m.payments[selectedMonthKey];
+            const isPaid = Boolean(pay && pay.paid);
+            if (isPaid) mdMonthCollected += Number(m.amount) || 0;
+            else mdMonthPending += Number(m.amount) || 0;
+            return `
+              <tr>
+                <td style="padding:6px 8px;border:1px solid #d1d5db;">${idx + 1}</td>
+                <td style="padding:6px 8px;border:1px solid #d1d5db;font-weight:600;">${escapeHtml(m.name)}</td>
+                <td style="padding:6px 8px;border:1px solid #d1d5db;text-align:right;font-variant-numeric:tabular-nums;">${formatTk(m.amount)}</td>
+                <td style="padding:6px 8px;border:1px solid #d1d5db;text-align:center;font-weight:600;color:${isPaid ? '#111827' : '#6b7280'};">
+                  ${isPaid ? `PAID (${escapeHtml(pay.date)})` : 'UNPAID / DUE'}
+                </td>
+              </tr>
+            `;
+          }).join('');
+
+      // Where Money Is Invested (Portfolio & Capital Allocation)
+      const allocationItems = [
+        { sector: 'Cash Reserve (Liquid Hand Cash)', details: 'Available Fund Balance', amount: state.baseCapital },
+        { sector: 'Bangladesh Prize Bonds', details: `${state.prizeBonds.length} pcs × ৳100 fixed`, amount: totals.prizeBondsTotal },
+        { sector: 'Equities / Stock Portfolio', details: `${state.stocks.length} active ticker(s)`, amount: totals.stocksCurrentTotal },
+        ...state.addedAssets.map(a => ({ sector: a.name, details: 'Custom Asset Sector', amount: Number(a.amount) || 0 }))
+      ];
+
+      const allocationRowsHtml = allocationItems.map(item => {
+        const pct = totals.netWorth > 0 ? ((item.amount / totals.netWorth) * 100).toFixed(1) : '0.0';
+        return `
+          <tr>
+            <td style="padding:6px 8px;border:1px solid #d1d5db;font-weight:600;">${escapeHtml(item.sector)}</td>
+            <td style="padding:6px 8px;border:1px solid #d1d5db;color:#4b5563;">${escapeHtml(item.details)}</td>
+            <td style="padding:6px 8px;border:1px solid #d1d5db;text-align:right;font-variant-numeric:tabular-nums;">${pct}%</td>
+            <td style="padding:6px 8px;border:1px solid #d1d5db;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;">${formatTk(item.amount)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Stocks Breakdown Rows
+      const stocksRowsHtml = state.stocks.length === 0
+        ? `<tr><td colspan="5" style="padding:8px;border:1px solid #d1d5db;color:#6b7280;font-style:italic;">No stock holdings recorded.</td></tr>`
+        : state.stocks.map(s => {
+            const cost = s.qty * s.buyPrice;
+            const val = s.qty * s.currentPrice;
+            const pnl = val - cost;
+            return `
+              <tr>
+                <td style="padding:6px 8px;border:1px solid #d1d5db;font-weight:600;">${escapeHtml(s.name)}</td>
+                <td style="padding:6px 8px;border:1px solid #d1d5db;text-align:right;font-variant-numeric:tabular-nums;">${s.qty}</td>
+                <td style="padding:6px 8px;border:1px solid #d1d5db;text-align:right;font-variant-numeric:tabular-nums;">${formatTk(s.buyPrice)}</td>
+                <td style="padding:6px 8px;border:1px solid #d1d5db;text-align:right;font-variant-numeric:tabular-nums;">${formatTk(s.currentPrice)}</td>
+                <td style="padding:6px 8px;border:1px solid #d1d5db;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;">
+                  ${formatTk(val)} (${pnl >= 0 ? '+' : ''}${formatTk(pnl)})
+                </td>
+              </tr>
+            `;
+          }).join('');
+
+      // Prize Bonds List Summary
+      const bondListStr = state.prizeBonds.length === 0
+        ? 'No prize bonds registered.'
+        : state.prizeBonds.map(b => `${escapeHtml(b.series)}-${escapeHtml(b.number)}`).join(', ');
+
+      // Monthly Ledger Transactions
+      const txRowsHtml = monthTxs.length === 0
+        ? `<tr><td colspan="4" style="padding:8px;border:1px solid #d1d5db;color:#6b7280;font-style:italic;">No cash transactions recorded in ${escapeHtml(periodLabel)}.</td></tr>`
+        : monthTxs.map(tx => `
+            <tr>
+              <td style="padding:6px 8px;border:1px solid #d1d5db;color:#4b5563;">${escapeHtml(tx.date)}</td>
+              <td style="padding:6px 8px;border:1px solid #d1d5db;font-weight:600;">${tx.type === 'in' ? 'CREDIT (+)' : 'DEBIT (-)'}</td>
+              <td style="padding:6px 8px;border:1px solid #d1d5db;">${escapeHtml(tx.note)}</td>
+              <td style="padding:6px 8px;border:1px solid #d1d5db;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;">
+                ${tx.type === 'in' ? '+' : '-'}${formatTk(tx.amount)}
+              </td>
+            </tr>
+          `).join('');
+
+      const statementHtml = `
+        <div style="font-family:'Inter',Arial,sans-serif;color:#111827;">
+          <!-- Statement Header -->
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111827;padding-bottom:12px;margin-bottom:16px;">
+            <div>
+              <div style="font-size:20px;font-weight:700;letter-spacing:-0.02em;">CHUT BANK</div>
+              <div style="font-size:11px;color:#4b5563;margin-top:2px;">Monthly Fund &amp; Investment Financial Statement</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:12px;font-weight:700;">Statement Period: ${escapeHtml(periodLabel)}</div>
+              <div style="font-size:10px;color:#4b5563;margin-top:2px;">Generated on: ${escapeHtml(getLocalIsoDate())}</div>
+            </div>
+          </div>
+
+          <!-- Executive Account Summary -->
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px;">
+            <div style="border:1px solid #d1d5db;padding:8px 10px;background:#f9fafb;">
+              <div style="font-size:10px;color:#4b5563;text-transform:uppercase;">Total Net Worth</div>
+              <div style="font-size:14px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums;">${formatTk(totals.netWorth)}</div>
+            </div>
+            <div style="border:1px solid #d1d5db;padding:8px 10px;background:#f9fafb;">
+              <div style="font-size:10px;color:#4b5563;text-transform:uppercase;">Available Cash</div>
+              <div style="font-size:14px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums;">${formatTk(state.baseCapital)}</div>
+            </div>
+            <div style="border:1px solid #d1d5db;padding:8px 10px;background:#f9fafb;">
+              <div style="font-size:10px;color:#4b5563;text-transform:uppercase;">${escapeHtml(periodLabel)} Inflow</div>
+              <div style="font-size:14px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums;">+${formatTk(monthCashIn)}</div>
+            </div>
+            <div style="border:1px solid #d1d5db;padding:8px 10px;background:#f9fafb;">
+              <div style="font-size:10px;color:#4b5563;text-transform:uppercase;">${escapeHtml(periodLabel)} Outflow</div>
+              <div style="font-size:14px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums;">-${formatTk(monthCashOut)}</div>
+            </div>
+          </div>
+
+          <!-- Section 1: Where Money Is Invested -->
+          <div style="margin-bottom:16px;">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;color:#111827;">
+              1. Where Money Is Invested (Asset &amp; Capital Allocation)
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:11px;">
+              <thead>
+                <tr style="background:#f3f4f6;">
+                  <th style="padding:6px 8px;border:1px solid #d1d5db;text-align:left;">Sector / Asset</th>
+                  <th style="padding:6px 8px;border:1px solid #d1d5db;text-align:left;">Holdings Info</th>
+                  <th style="padding:6px 8px;border:1px solid #d1d5db;text-align:right;">Share</th>
+                  <th style="padding:6px 8px;border:1px solid #d1d5db;text-align:right;">Current Value</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${allocationRowsHtml}
+                <tr style="background:#f9fafb;">
+                  <td colspan="3" style="padding:6px 8px;border:1px solid #d1d5db;font-weight:700;text-align:right;">Total Fund Valuation</td>
+                  <td style="padding:6px 8px;border:1px solid #d1d5db;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;">${formatTk(totals.netWorth)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Section 2: Who Contributed (MD Member Contributions for Selected Month) -->
+          <div style="margin-bottom:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#111827;">
+                2. Member Contributions — MD (${escapeHtml(periodLabel)})
+              </span>
+              <span style="font-size:10px;color:#374151;font-weight:600;">
+                Collected: ${formatTk(mdMonthCollected)} · Due: ${formatTk(mdMonthPending)}
+              </span>
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:11px;">
+              <thead>
+                <tr style="background:#f3f4f6;">
+                  <th style="padding:6px 8px;border:1px solid #d1d5db;text-align:left;width:36px;">#</th>
+                  <th style="padding:6px 8px;border:1px solid #d1d5db;text-align:left;">Member Name</th>
+                  <th style="padding:6px 8px;border:1px solid #d1d5db;text-align:right;">Monthly Due</th>
+                  <th style="padding:6px 8px;border:1px solid #d1d5db;text-align:center;">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${mdRowsHtml}
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Section 3: Stocks & Prize Bonds Breakdown -->
+          <div style="margin-bottom:16px;">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;color:#111827;">
+              3. Stocks &amp; Prize Bond Holdings
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:8px;">
+              <thead>
+                <tr style="background:#f3f4f6;">
+                  <th style="padding:6px 8px;border:1px solid #d1d5db;text-align:left;">Stock</th>
+                  <th style="padding:6px 8px;border:1px solid #d1d5db;text-align:right;">Qty</th>
+                  <th style="padding:6px 8px;border:1px solid #d1d5db;text-align:right;">Buy Price</th>
+                  <th style="padding:6px 8px;border:1px solid #d1d5db;text-align:right;">Market Price</th>
+                  <th style="padding:6px 8px;border:1px solid #d1d5db;text-align:right;">Value &amp; P&amp;L</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${stocksRowsHtml}
+              </tbody>
+            </table>
+            <div style="border:1px solid #d1d5db;padding:7px 9px;background:#f9fafb;font-size:10.5px;">
+              <strong>Prize Bonds (${state.prizeBonds.length} pcs · ${formatTk(totals.prizeBondsTotal)}):</strong> ${bondListStr}
+            </div>
+          </div>
+
+          <!-- Section 4: Monthly Cash Transaction Ledger -->
+          <div style="margin-bottom:14px;">
+            <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:6px;color:#111827;">
+              4. Cash Transaction Ledger (${escapeHtml(periodLabel)})
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:11px;">
+              <thead>
+                <tr style="background:#f3f4f6;">
+                  <th style="padding:6px 8px;border:1px solid #d1d5db;text-align:left;">Date</th>
+                  <th style="padding:6px 8px;border:1px solid #d1d5db;text-align:left;">Type</th>
+                  <th style="padding:6px 8px;border:1px solid #d1d5db;text-align:left;">Description / Source</th>
+                  <th style="padding:6px 8px;border:1px solid #d1d5db;text-align:right;">Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${txRowsHtml}
+              </tbody>
+            </table>
+          </div>
+
+          <div style="border-top:1px solid #d1d5db;padding-top:8px;display:flex;justify-content:space-between;font-size:9.5px;color:#6b7280;">
+            <span>Chut bank · Automated Portfolio &amp; Fund Ledger</span>
+            <span>Principal: ${formatTk(totals.principalCapital)} · Total Net Profit: ${totals.totalNetProfit >= 0 ? '+' : ''}${formatTk(totals.totalNetProfit)}</span>
+          </div>
+        </div>
+      `;
+
+      previewEl.innerHTML = statementHtml;
+      printEl.innerHTML = statementHtml;
+    }
+
+    function renderAll() {
+      updateNetWorthHeader();
+      renderCashTransactions();
+      renderAddedAssets();
+      renderProfitLogs();
+      renderPrizeBondsPage();
+      renderStocksPage();
+      renderEmailPage();
+      renderMdPage();
+      renderCharts();
+    }
+
+    // Close modal or dropdown on outside click / Escape key
     document.addEventListener('click', (e) => {
       const wrap = document.getElementById('dashboardDropdownWrap');
       if (wrap && !wrap.contains(e.target)) {
-        toggleDashboardMenu(false);
+        closeDashboardMenu();
+      }
+      const modalOverlay = document.getElementById('statementModalOverlay');
+      if (modalOverlay && e.target === modalOverlay) {
+        closeMonthlyStatementModal();
+      }
+      const cloudOverlay = document.getElementById('cloudSyncModalOverlay');
+      if (cloudOverlay && e.target === cloudOverlay) {
+        closeCloudSyncModal();
       }
     });
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        toggleDashboardMenu(false);
+        closeDashboardMenu();
+        closeMonthlyStatementModal();
+        closeCloudSyncModal();
       }
     });
 
+    // Initialize App on Load
     window.addEventListener('DOMContentLoaded', () => {
-      loadGasUrl();
-      loadMdMembers();
-      syncHeaderAndSummary();
-      renderAddedAssetsList();
-      renderStocksTable();
-      renderEmails();
-      renderMdPage();
-      renderCharts();
+      loadAppState();
+      applyTheme();
+      const gasInput = document.getElementById('gasUrlInput');
+      if (gasInput && state.gasWebAppUrl) {
+        gasInput.value = state.gasWebAppUrl;
+      }
+      switchPageView(state.currentPage || 'overview');
+      renderAll();
+      startCloudAutoSync();
     });
   </script>
 </body>
